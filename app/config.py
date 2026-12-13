@@ -1,0 +1,79 @@
+"""환경 설정. (Day006 프로젝트 구조, Day007 설정 주입, Day096 개발 환경)
+
+값이 없으면 모두 모의(mock)·메모리 모드로 동작한다. 키·URL 을 넣으면 실제 서비스로 바뀐다.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parent.parent
+load_dotenv(ROOT / ".env")
+PINNED = dt.date(2027, 6, 22)   # data/raw 를 만든 기준일 (테스트·평가 고정값)
+
+
+def _env(name: str, default: str = "") -> str:
+    return os.getenv(name, default)
+
+
+def _today() -> dt.date:
+    v = _env("TRIP_TODAY")
+    return dt.date.fromisoformat(v) if v else dt.date.today()
+
+
+@dataclass(frozen=True)
+class Settings:
+    gemini_key: str = field(default_factory=lambda: _env("GEMINI_API_KEY"))
+    openai_key: str = field(default_factory=lambda: _env("OPENAI_API_KEY"))
+    redis_url: str = field(default_factory=lambda: _env("REDIS_URL"))
+    as_url: str = field(default_factory=lambda: _env("AS_URL", "http://127.0.0.1:8051"))                 # 인가 서버
+    capital_url: str = field(default_factory=lambda: _env("CAPITAL_URL", "http://127.0.0.1:8052"))       # 제휴사: 여유캐피탈(할부)
+    insurance_url: str = field(default_factory=lambda: _env("INSURANCE_URL", "http://127.0.0.1:8053"))   # 제휴사: 안심여행보험(보험료)
+    resource_uri: str = field(default_factory=lambda: _env("RESOURCE_URI", "https://trippick.trippick.local/api"))
+    gateway_aud: str = field(default_factory=lambda: _env("GATEWAY_AUD", "https://gateway.trippick.local/mcp"))
+    state_dir_env: str = field(default_factory=lambda: _env("TRIP_STATE_DIR"))
+    # 기준일 = 판정을 만드는 날. 화면·API 는 실제 오늘, 테스트·평가는 TRIP_TODAY=2027-06-22 로 고정한다.
+    today: dt.date = field(default_factory=_today)
+    worker_on: bool = field(default_factory=lambda: _env("TRIP_WORKER", "1") == "1")    # 밤사이 접수된 판정 요청 처리 작업자
+    bucket_capacity: int = 20
+    bucket_refill_per_sec: float = 1.0
+    gateway_per_min: int = 600              # Gateway 주체별 분당 Tool 호출 한도(판정 1건 ≈ 20회)
+    max_revisions: int = 2                  # critic → writer 재작성 상한 (Day104)
+    budget_per_verdict_usd: float = 0.02    # 판정 1건 비용 상한 (Day089 FinOps)
+    budget_daily_usd: float = 5.0
+    deposit_won: int = 100_000              # 가계약금
+    hold_hours: int = 48
+    report_valid_days: int = 7
+    inspection_valid_days: int = 120
+    top_k: int = 4
+    min_evidence: float = 0.30
+    cache_ttl_sec: int = 600
+    session_ttl_sec: int = 1800
+
+    @property
+    def data_dir(self) -> Path:
+        """기준일이 고정값이면 커밋된 data/ 를, 아니면 기준일 데이터를 data/live/<기준일>/ 에 만들어 쓴다."""
+        if self.today == PINNED:
+            return ROOT / "data"
+        live = ROOT / "data" / "live" / self.today.isoformat()
+        if not (live / "manifest.json").exists():
+            import importlib.util
+            spec = importlib.util.spec_from_file_location("make_data", ROOT / "data" / "make_data.py")
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            mod.generate(self.today, live)
+        return live
+
+    @property
+    def state_dir(self) -> Path:
+        """실행 상태(체크포인트·실행 원장·발행함·결제함). 테스트는 TRIP_STATE_DIR 로 임시 폴더를 준다."""
+        p = Path(self.state_dir_env) if self.state_dir_env else ROOT / "data" / "state" / self.today.isoformat()
+        p.mkdir(parents=True, exist_ok=True)
+        return p
+
+
+settings = Settings()

@@ -1,0 +1,22 @@
+{
+ "format": "mock-scan-v1",
+ "vehicle": "TP-1013",
+ "inspected_at": "2027-06-13",
+ "pages": [
+  {
+   "number": 1,
+   "heading": "감사 기본 정보",
+   "image_b64": "1QAAAAAAAOq4ieyCrCDsmrTsmIEg6rCQ7IKsIOuztAAAAOyEnCBUUC0xMDEzIAAAAOqwgO2PrOultCDqsIDsobEgNOydvCAyMDI364WEIOyLnOymjC4g6rCQ7IKs7J28IDIwMjctMDYtMTMuIOy0nSDsnbTrj5kAAADrpqwgMzIwa20g7J2066mwIAAAAOyglQAAAAAAACDsnbTrj5kg6rCV64+E64qUIAAAAOuhnQAAACAAAADri6QuIOyekAAAAAAAAO2VtCDsnbQAAAAAAAAgAAAA64ukLuqzteq4iQAAACDsmrQAAAAgAAAA7IKsIAAAAOqzoAAAACBUUC0xMDEzIOyLsQAAAO2PrOultCDqsIDsobEgNAAAACAyMDI364WEIOyLnOymjC4gAAAA7IKs7J28IDIwMjctMDYtMTMuIAAAACDsnbQAAADqsbAAAAAgMzIwa20g7J2066mwIOydvOygle2RnOyDgSDsnbTrj5kg6rCV64+E64qUIOq4sAAAAOuPvCDsnojri6QuIAAAAOyXsOyerAAAACDsnbTroKXsnYAg7JeGAAAALg=="
+  },
+  {
+   "number": 2,
+   "heading": "계약·구성요소",
+   "image_b64": "wgAAAFRQLTEwMTMg64yA7LK0IOq1rOyEseyalOyGjDog7Zi47YWUIOyImOyYgeyepS4g66+47ZW06rKwIOyhsOyglTog7JeG7J2MLiDspJHrjIAg7JWI7KCE7IKs6rOgIOuTseq4ieydgCDslYTri4jri6QuIFRQLTEwMTMg6rO16riJ7IKsIOychO2XmCDtjJDsoJXsnYAg6rK966+47ZWcIOyatOyYgSDssKjsp4go7Jq07JiBIOywqOyniCnsnbTri6QuVFAtMTAxMyDrjIDssrQg6rWs7ISx7JqU7IaMOiDtmLjthZQg7IiY7JiB7J6lLiDrr7jtlbTqsrAg7KGw7KCVOiDsl4bsnYwuIOykkeuMgCDslYjsoITsgqzqs6Ag65Ox6riJ7J2AIOyVhOuLiOuLpC4gVFAtMTAxMyDqs7XquInsgqwg7JyE7ZeYIO2MkOygleydgCDqsr3rr7jtlZwg7Jq07JiBIOywqOyniCjsmrTsmIEg7LCo7KeIKeydtOuLpC4="
+  },
+  {
+   "number": 3,
+   "heading": "안전·특기사항",
+   "image_b64": "WAAAAFRQLTEwMTMg7Zi47YWUIOyImOyYgeyepSDslYjsoITsmpTsm5Ag67Cw7LmYIOq4sOykgOydtCDsnbzrtoAg7Iuc6rCE64yA7JeQIOuvuOuLrO2VnOuLpC5UUC0xMDEzIO2YuO2FlCDsiJjsmIHsnqUg7JWI7KCE7JqU7JuQIOuwsOy5mCDquLDspIDsnbQg7J2867aAIOyLnOqwhOuMgOyXkCDrr7jri6ztlZzri6Qu"
+  }
+ ]
+}

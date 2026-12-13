@@ -1,0 +1,43 @@
+{
+  "yeoyucapital-2027": {
+    "partner_id": "yeoyucapital",
+    "partner": "여유캐피탈",
+    "public_pem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEmfeSuQZZ7XPzLygGjhidrB/tsVD7\nELiKxw4Kw3xjMZ7w9jTbkdrVsdC4DfbZ786owoPFjhGI2GFMtimFXe/epA==\n-----END PUBLIC KEY-----\n",
+    "onboarded": "2027-04-11",
+    "contract": "YC-TRIPPICK-2027-03",
+    "allowed_skills": [
+      "loan_quote"
+    ],
+    "purpose": "여행 할부 견적",
+    "data_shared": "상품 판매가·선수금·할부 기간·신용등급 구간(이름·연락처·여권번호 제외)",
+    "fields": [
+      "credit_band",
+      "down_payment_manwon",
+      "price_manwon",
+      "term_months"
+    ],
+    "consent": "loan",
+    "url_env": "CAPITAL_URL"
+  },
+  "ansiminsurance-2027": {
+    "partner_id": "ansiminsurance",
+    "partner": "안심여행보험",
+    "public_pem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAElRWt11W8zW2jjqNPNbf7H/bUmAHV\ndVm7VluTJtev1b1X4e2hCsWU9K36hQp2FE6BKLUOmTe8YHHMm8IFG4f1AQ==\n-----END PUBLIC KEY-----\n",
+    "onboarded": "2027-04-25",
+    "contract": "AI-TRIPPICK-2027-01",
+    "allowed_skills": [
+      "insurance_quote"
+    ],
+    "purpose": "여행자 보험 견적",
+    "data_shared": "상품·테마·시즌 연도·연령대·여행 경력 구간(이름·연락처·질병 정보 제외)",
+    "fields": [
+      "age_band",
+      "model",
+      "segment",
+      "travel_band",
+      "year"
+    ],
+    "consent": "insurance",
+    "url_env": "INSURANCE_URL"
+  }
+}

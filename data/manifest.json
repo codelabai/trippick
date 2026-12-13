@@ -1,0 +1,494 @@
+{
+  "company": "트립픽트래블",
+  "service": "TRIPPICK 여행 계획 검증",
+  "anchor": "2027-06-22",
+  "models": {
+    "제주 힐링 3일": {
+      "maker": "트립픽 큐레이션",
+      "segment": "국내 휴양",
+      "fuel": "항공",
+      "nights": 2,
+      "days": 3,
+      "new_price": 79,
+      "daily_misc_won": 45000,
+      "service_fee_won": 20000,
+      "seats": 4,
+      "efficiency": 45000,
+      "annual_tax": 20000
+    },
+    "오사카 먹방 3일": {
+      "maker": "하나투어타임",
+      "segment": "도시 미식",
+      "fuel": "항공",
+      "nights": 2,
+      "days": 3,
+      "new_price": 119,
+      "daily_misc_won": 60000,
+      "service_fee_won": 25000,
+      "seats": 4,
+      "efficiency": 60000,
+      "annual_tax": 25000
+    },
+    "도쿄 도심 4일": {
+      "maker": "모두투어라인",
+      "segment": "도시 탐방",
+      "fuel": "항공",
+      "nights": 3,
+      "days": 4,
+      "new_price": 149,
+      "daily_misc_won": 68000,
+      "service_fee_won": 28000,
+      "seats": 4,
+      "efficiency": 68000,
+      "annual_tax": 28000
+    },
+    "다낭 휴양 5일": {
+      "maker": "노랑풍선여행사",
+      "segment": "해변 휴양",
+      "fuel": "항공",
+      "nights": 4,
+      "days": 5,
+      "new_price": 139,
+      "daily_misc_won": 55000,
+      "service_fee_won": 25000,
+      "seats": 5,
+      "efficiency": 55000,
+      "annual_tax": 25000
+    },
+    "방콕 파타야 5일": {
+      "maker": "참좋은여행",
+      "segment": "휴양·액티비티",
+      "fuel": "항공",
+      "nights": 4,
+      "days": 5,
+      "new_price": 129,
+      "daily_misc_won": 52000,
+      "service_fee_won": 24000,
+      "seats": 6,
+      "efficiency": 52000,
+      "annual_tax": 24000
+    },
+    "타이베이 미식 3일": {
+      "maker": "하나투어타임",
+      "segment": "도시 미식",
+      "fuel": "항공",
+      "nights": 2,
+      "days": 3,
+      "new_price": 99,
+      "daily_misc_won": 50000,
+      "service_fee_won": 22000,
+      "seats": 4,
+      "efficiency": 50000,
+      "annual_tax": 22000
+    },
+    "싱가포르 가족 4일": {
+      "maker": "모두투어라인",
+      "segment": "가족 도시",
+      "fuel": "항공",
+      "nights": 3,
+      "days": 4,
+      "new_price": 169,
+      "daily_misc_won": 72000,
+      "service_fee_won": 30000,
+      "seats": 6,
+      "efficiency": 72000,
+      "annual_tax": 30000
+    },
+    "발리 휴양 6일": {
+      "maker": "노랑풍선여행사",
+      "segment": "해변 휴양",
+      "fuel": "항공",
+      "nights": 5,
+      "days": 6,
+      "new_price": 189,
+      "daily_misc_won": 58000,
+      "service_fee_won": 28000,
+      "seats": 5,
+      "efficiency": 58000,
+      "annual_tax": 28000
+    },
+    "스위스 알프스 7일": {
+      "maker": "알펜루트트래블",
+      "segment": "자연·기차",
+      "fuel": "기차",
+      "nights": 6,
+      "days": 7,
+      "new_price": 389,
+      "daily_misc_won": 95000,
+      "service_fee_won": 45000,
+      "seats": 4,
+      "efficiency": 95000,
+      "annual_tax": 45000
+    },
+    "파리 로맨스 6일": {
+      "maker": "알펜루트트래블",
+      "segment": "도시·예술",
+      "fuel": "항공",
+      "nights": 5,
+      "days": 6,
+      "new_price": 329,
+      "daily_misc_won": 88000,
+      "service_fee_won": 42000,
+      "seats": 4,
+      "efficiency": 88000,
+      "annual_tax": 42000
+    }
+  },
+  "fuel_price": {},
+  "branches": {
+    "서울": "kim.plan",
+    "수원": "kim.plan",
+    "부산": "hong.plan",
+    "대전": "hong.plan"
+  },
+  "documents": [
+    {
+      "doc_id": "LST-MASTER",
+      "title": "여행 패키지 대장(판매 중)",
+      "category": "패키지",
+      "class": "public",
+      "date": "2027-06-22",
+      "path": "raw/listings/listing_master.xlsx",
+      "vehicles": [
+        "TP-1001",
+        "TP-1002",
+        "TP-1003",
+        "TP-1004",
+        "TP-1005",
+        "TP-1006",
+        "TP-1007",
+        "TP-1008",
+        "TP-1009",
+        "TP-1010",
+        "TP-1011",
+        "TP-1012",
+        "TP-1013",
+        "TP-1014",
+        "TP-1015",
+        "TP-1016",
+        "TP-1017",
+        "TP-1018",
+        "TP-1019",
+        "TP-1020"
+      ],
+      "source": "트립픽트래블"
+    },
+    {
+      "doc_id": "CST-PURCHASE",
+      "title": "패키지 공급 원가 대장",
+      "category": "원가",
+      "class": "restricted",
+      "date": "2027-06-22",
+      "path": "raw/listings/purchase_cost.xlsx",
+      "vehicles": [
+        "TP-1001",
+        "TP-1002",
+        "TP-1003",
+        "TP-1004",
+        "TP-1005",
+        "TP-1006",
+        "TP-1007",
+        "TP-1008",
+        "TP-1009",
+        "TP-1010",
+        "TP-1011",
+        "TP-1012",
+        "TP-1014",
+        "TP-1015",
+        "TP-1017",
+        "TP-1018",
+        "TP-1019",
+        "TP-1020"
+      ],
+      "source": "상품기획팀"
+    },
+    {
+      "doc_id": "INS-TP1003",
+      "title": "공급사 운영 감사 보고서 TP-1003",
+      "category": "공급사감사",
+      "class": "public",
+      "date": "2027-05-19",
+      "path": "raw/inspections/TP-1003.scan",
+      "vehicles": [
+        "TP-1003"
+      ],
+      "source": "트립픽 공급사감사팀(가상)",
+      "inspected_at": "2027-05-19"
+    },
+    {
+      "doc_id": "INS-TP1005",
+      "title": "공급사 운영 감사 보고서 TP-1005",
+      "category": "공급사감사",
+      "class": "public",
+      "date": "2027-06-04",
+      "path": "raw/inspections/TP-1005.scan",
+      "vehicles": [
+        "TP-1005"
+      ],
+      "source": "트립픽 공급사감사팀(가상)",
+      "inspected_at": "2027-06-04"
+    },
+    {
+      "doc_id": "INS-TP1007",
+      "title": "공급사 운영 감사 보고서 TP-1007",
+      "category": "공급사감사",
+      "class": "public",
+      "date": "2027-05-31",
+      "path": "raw/inspections/TP-1007.scan",
+      "vehicles": [
+        "TP-1007"
+      ],
+      "source": "트립픽 공급사감사팀(가상)",
+      "inspected_at": "2027-05-31"
+    },
+    {
+      "doc_id": "INS-TP1010",
+      "title": "공급사 운영 감사 보고서 TP-1010",
+      "category": "공급사감사",
+      "class": "public",
+      "date": "2027-06-07",
+      "path": "raw/inspections/TP-1010.scan",
+      "vehicles": [
+        "TP-1010"
+      ],
+      "source": "트립픽 공급사감사팀(가상)",
+      "inspected_at": "2027-06-07"
+    },
+    {
+      "doc_id": "INS-TP1011",
+      "title": "공급사 운영 감사 보고서 TP-1011",
+      "category": "공급사감사",
+      "class": "public",
+      "date": "2027-05-25",
+      "path": "raw/inspections/TP-1011.scan",
+      "vehicles": [
+        "TP-1011"
+      ],
+      "source": "트립픽 공급사감사팀(가상)",
+      "inspected_at": "2027-05-25"
+    },
+    {
+      "doc_id": "INS-TP1012",
+      "title": "공급사 운영 감사 보고서 TP-1012",
+      "category": "공급사감사",
+      "class": "public",
+      "date": "2027-06-10",
+      "path": "raw/inspections/TP-1012.scan",
+      "vehicles": [
+        "TP-1012"
+      ],
+      "source": "트립픽 공급사감사팀(가상)",
+      "inspected_at": "2027-06-10"
+    },
+    {
+      "doc_id": "INS-TP1013",
+      "title": "공급사 운영 감사 보고서 TP-1013",
+      "category": "공급사감사",
+      "class": "public",
+      "date": "2027-06-13",
+      "path": "raw/inspections/TP-1013.scan",
+      "vehicles": [
+        "TP-1013"
+      ],
+      "source": "트립픽 공급사감사팀(가상)",
+      "inspected_at": "2027-06-13"
+    },
+    {
+      "doc_id": "INS-TP1016",
+      "title": "공급사 운영 감사 보고서 TP-1016",
+      "category": "공급사감사",
+      "class": "public",
+      "date": "2027-06-11",
+      "path": "raw/inspections/TP-1016.scan",
+      "vehicles": [
+        "TP-1016"
+      ],
+      "source": "트립픽 공급사감사팀(가상)",
+      "inspected_at": "2027-06-11"
+    },
+    {
+      "doc_id": "INS-TP1017",
+      "title": "공급사 운영 감사 보고서 TP-1017",
+      "category": "공급사감사",
+      "class": "public",
+      "date": "2027-05-13",
+      "path": "raw/inspections/TP-1017.scan",
+      "vehicles": [
+        "TP-1017"
+      ],
+      "source": "트립픽 공급사감사팀(가상)",
+      "inspected_at": "2027-05-13"
+    },
+    {
+      "doc_id": "INS-TP1019",
+      "title": "공급사 운영 감사 보고서 TP-1019",
+      "category": "공급사감사",
+      "class": "public",
+      "date": "2027-06-02",
+      "path": "raw/inspections/TP-1019.scan",
+      "vehicles": [
+        "TP-1019"
+      ],
+      "source": "트립픽 공급사감사팀(가상)",
+      "inspected_at": "2027-06-02"
+    },
+    {
+      "doc_id": "INS-TP1020",
+      "title": "공급사 운영 감사 보고서 TP-1020",
+      "category": "공급사감사",
+      "class": "public",
+      "date": "2027-02-11",
+      "path": "raw/inspections/TP-1020.scan",
+      "vehicles": [
+        "TP-1020"
+      ],
+      "source": "트립픽 공급사감사팀(가상)",
+      "inspected_at": "2027-02-11"
+    },
+    {
+      "doc_id": "RCL-NOTICE",
+      "title": "여행 경보 게시판",
+      "category": "여행경보",
+      "class": "public",
+      "date": "2027-04-23",
+      "path": "raw/recalls/recall_notices.html",
+      "vehicles": [],
+      "source": "트립픽트래블"
+    },
+    {
+      "doc_id": "MNT-HISTORY",
+      "title": "패키지 운영 조치 이력",
+      "category": "운영",
+      "class": "public",
+      "date": "2027-06-21",
+      "path": "raw/maintenance/service_history.md",
+      "vehicles": [
+        "TP-1001",
+        "TP-1002",
+        "TP-1003",
+        "TP-1004",
+        "TP-1005",
+        "TP-1006",
+        "TP-1007",
+        "TP-1008",
+        "TP-1009",
+        "TP-1010",
+        "TP-1011",
+        "TP-1012",
+        "TP-1013",
+        "TP-1014",
+        "TP-1015",
+        "TP-1016",
+        "TP-1017",
+        "TP-1018",
+        "TP-1019",
+        "TP-1020"
+      ],
+      "source": "운영팀"
+    },
+    {
+      "doc_id": "EDU-PARTS",
+      "title": "여행 검증 컨설턴트 교육 자료",
+      "category": "교육",
+      "class": "internal",
+      "date": "2027-01-23",
+      "path": "raw/training/parts_training.pptx",
+      "vehicles": [],
+      "source": "상품기획팀"
+    },
+    {
+      "doc_id": "RULE-DEPREC",
+      "title": "패키지 가격·비용 산정 기준",
+      "category": "규정",
+      "class": "internal",
+      "date": "2027-01-01",
+      "path": "raw/rules/depreciation_rule.hwpx",
+      "vehicles": [],
+      "source": "상품기획팀"
+    },
+    {
+      "doc_id": "RULE-VERDICT",
+      "title": "트립픽 여행 계획 검증 기준",
+      "category": "규정",
+      "class": "public",
+      "date": "2027-05-01",
+      "path": "raw/rules/verdict_rule.md",
+      "vehicles": [],
+      "source": "품질감사팀"
+    },
+    {
+      "doc_id": "RULE-DISCLOSE",
+      "title": "여행상품 정보 고지 준칙",
+      "category": "규정",
+      "class": "internal",
+      "date": "2027-01-01",
+      "path": "raw/rules/disclosure_rule.md",
+      "vehicles": [],
+      "source": "품질감사팀"
+    },
+    {
+      "doc_id": "RULE-DEPOSIT",
+      "title": "예약금 약관",
+      "category": "약관",
+      "class": "public",
+      "date": "2027-05-01",
+      "path": "raw/rules/deposit_terms.md",
+      "vehicles": [],
+      "source": "트립픽트래블"
+    },
+    {
+      "doc_id": "PRIVACY-3P",
+      "title": "개인정보 제3자 제공 안내",
+      "category": "약관",
+      "class": "public",
+      "date": "2027-05-01",
+      "path": "raw/rules/privacy_third_party.html",
+      "vehicles": [],
+      "source": "개인정보보호팀"
+    },
+    {
+      "doc_id": "SPEC-MODELS",
+      "title": "여행 상품 제원 요약",
+      "category": "제원",
+      "class": "public",
+      "date": "2027-01-10",
+      "path": "raw/specs/model_specs.md",
+      "vehicles": [],
+      "source": "트립픽트래블"
+    },
+    {
+      "doc_id": "CS-MANUAL",
+      "title": "고객 상담 응대 매뉴얼",
+      "category": "상담",
+      "class": "internal",
+      "date": "2027-02-02",
+      "path": "raw/cs/cs_manual.md",
+      "vehicles": [],
+      "source": "고객센터"
+    },
+    {
+      "doc_id": "CS-LOG",
+      "title": "고객 상담 기록",
+      "category": "상담",
+      "class": "restricted",
+      "date": "2027-06-19",
+      "path": "raw/cs/consult_log.md",
+      "vehicles": [
+        "TP-1012",
+        "TP-1013",
+        "TP-1017"
+      ],
+      "source": "고객센터"
+    },
+    {
+      "doc_id": "QA-AUDIT",
+      "title": "품질감사 보고서",
+      "category": "감사",
+      "class": "restricted",
+      "date": "2027-04-03",
+      "path": "raw/audit/qa_audit.md",
+      "vehicles": [],
+      "source": "품질감사팀"
+    }
+  ]
+}

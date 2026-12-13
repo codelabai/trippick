@@ -1,0 +1,116 @@
+import os
+import shutil
+import tempfile
+
+os.environ.setdefault("TRIP_TODAY", "2027-06-22")        # 기준일 고정 — 커밋된 data/raw(기준일 2027-06-22)를 쓴다. app import 전에 정한다
+os.environ["TRIP_WORKER"] = "0"
+_STATE = tempfile.mkdtemp(prefix="trippick-test-")
+os.environ["TRIP_STATE_DIR"] = _STATE                    # 실행 원장·체크포인트·발행함·결제함은 임시 폴더에
+
+from urllib.parse import parse_qs, urlparse
+
+import jwt
+import pytest
+from fastapi.testclient import TestClient
+from jwt import PyJWK
+
+from app.a2a import client as a2a_client
+from app.a2a.partners import APPS
+from app.mcp import servers
+from app.security import aserver
+from app.security.pkce import make_challenge, make_verifier
+from app.security.tokens import inject_test_keys, use_as_client, verify
+
+REDIRECT = aserver.REDIRECT
+SCOPES = {"customer": "openid report:read verdict:request chat:ask deal:approve",
+          "appraiser": "openid report:read verdict:review verdict:sign",
+          "auditor": "openid report:read verdict:review audit:approve",
+          "counselor": "openid report:read consult:read consult:write",
+          "ops": "openid report:read ops:read run:create lake:read"}
+
+
+def reset_partners() -> None:
+    for app in APPS.values():
+        app.state.faults["mode"] = "none"
+    for b in a2a_client.BREAKERS.values():
+        b.reset()
+    servers.FAULTS["mode"] = "none"
+    servers.PRICE_OVERRIDE.clear()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def wiring():
+    """인가 서버·제휴사 에이전트 2곳을 프로세스 안(TestClient)으로 연결한다. 공개키만 심는다."""
+    jwk = jwt.algorithms.RSAAlgorithm.to_jwk(aserver.PUBLIC_KEY, as_dict=True) | {"kid": aserver.KID, "use": "sig", "alg": "RS256"}
+    inject_test_keys({aserver.KID: PyJWK.from_dict(jwk)})
+    use_as_client(TestClient(aserver.app))
+    for pid, app in APPS.items():
+        a2a_client.TRANSPORT[pid] = (TestClient(app, base_url="http://testserver"), "http://testserver")
+    reset_partners()
+    yield
+    shutil.rmtree(_STATE, ignore_errors=True)
+
+
+@pytest.fixture(autouse=True)
+def clean():
+    from app.gateway.gateway import gateway
+    gateway()._counts.clear()
+    reset_partners()
+    yield
+    reset_partners()
+
+
+def mint(username: str, scope: str | None = None) -> str:
+    u = aserver.USERS[username]
+    return aserver.issue_token({"username": username, **u}, aserver.CLIENT_ID, scope or SCOPES[u["role"]])
+
+
+def service() -> str:
+    return aserver.issue_token({"username": "svc:trippick-worker", "name": "판정 작업자", "role": "service"}, "trippick-worker",
+                               "ops:read run:create")
+
+
+@pytest.fixture()
+def who():
+    """(Principal, 토큰) 을 만든다. 'svc' 는 판정 작업자 서비스 계정."""
+    def _w(username: str, scope: str | None = None):
+        t = service() if username == "svc" else mint(username, scope)
+        p, _ = verify(t)
+        return p, t
+    return _w
+
+
+@pytest.fixture(scope="session")
+def client():
+    from app.main import app
+    with TestClient(app) as c:
+        yield c
+
+
+@pytest.fixture()
+def auth():
+    from app.main import bucket
+    bucket.reset()
+
+    def _h(username: str, scope: str | None = None):
+        return {"Authorization": f"Bearer {mint(username, scope)}"}
+    return _h
+
+
+@pytest.fixture(scope="session")
+def as_client():
+    return TestClient(aserver.app)
+
+
+def pkce_flow(as_client, username="kim.plan", scope=SCOPES["appraiser"], nonce="n-1", verifier=None, **over):
+    v = verifier or make_verifier()
+    data = {"response_type": "code", "client_id": aserver.CLIENT_ID, "redirect_uri": REDIRECT, "state": "s",
+            "code_challenge": make_challenge(v), "code_challenge_method": "S256", "scope": scope,
+            "resource": aserver.RESOURCE, "username": username, "password": "demo1234", "nonce": nonce, **over}
+    r = as_client.post("/authorize", data=data, follow_redirects=False)
+    if r.status_code != 302:
+        return v, r, None
+    code = parse_qs(urlparse(r.headers["location"]).query)["code"][0]
+    t = as_client.post("/token", data={"grant_type": "authorization_code", "code": code, "redirect_uri": REDIRECT,
+                                       "client_id": aserver.CLIENT_ID, "code_verifier": v, "resource": aserver.RESOURCE})
+    return v, r, t

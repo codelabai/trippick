@@ -1,0 +1,8 @@
+{
+  "golden_pass_rate": 1.0,
+  "faithfulness": 0.974,
+  "step": 1.0,
+  "plan": 1.0,
+  "rubric": 1.0,
+  "simulation": 1.0
+}

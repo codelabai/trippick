@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.pytest_cache/
+data/live/
+data/state/
+.pip.log
+.api_boot.log
+_tmp/
+.st_boot.log
+.qa*/
+qa_mobile*.py

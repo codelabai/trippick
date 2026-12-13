@@ -1,0 +1,80 @@
+{
+  "C101": {
+    "name": "문가온",
+    "username": "gaon",
+    "age": 27,
+    "age_band": "20대",
+    "travel_years": 1,
+    "travel_band": "3년 미만",
+    "credit_band": "4~6등급",
+    "budget": 100,
+    "travel_days": 3,
+    "travelers": 1,
+    "passport_ready": true,
+    "region": "수원",
+    "channel": "앱 푸시",
+    "phone": "010-4821-7730",
+    "email": "gaon.moon@example.com",
+    "down_payment": 20,
+    "term": 12,
+    "pace": "표준",
+    "purpose": "첫 해외여행 · 짧은 미식 여행",
+    "wishlist": [
+      "TP-1012",
+      "TP-1005",
+      "TP-1016"
+    ]
+  },
+  "C102": {
+    "name": "배하람",
+    "username": "haram",
+    "age": 38,
+    "age_band": "30대",
+    "travel_years": 12,
+    "travel_band": "10년 이상",
+    "credit_band": "1~3등급",
+    "budget": 180,
+    "travel_days": 5,
+    "travelers": 4,
+    "passport_ready": true,
+    "region": "용인",
+    "channel": "카카오 알림톡",
+    "phone": "010-3307-1942",
+    "email": "haram.bae@example.com",
+    "down_payment": 80,
+    "term": 12,
+    "pace": "여유",
+    "purpose": "가족 4명 · 아이 동반 휴양",
+    "wishlist": [
+      "TP-1013",
+      "TP-1010",
+      "TP-1019"
+    ]
+  },
+  "C103": {
+    "name": "차은결",
+    "username": "eungyeol",
+    "age": 44,
+    "age_band": "40대",
+    "travel_years": 18,
+    "travel_band": "10년 이상",
+    "credit_band": "1~3등급",
+    "budget": 420,
+    "travel_days": 7,
+    "travelers": 2,
+    "passport_ready": true,
+    "region": "성남",
+    "channel": "이메일",
+    "phone": "010-9054-2268",
+    "email": "eungyeol.cha@example.com",
+    "down_payment": 150,
+    "term": 12,
+    "pace": "여유",
+    "purpose": "프리미엄 자연·기차 여행",
+    "wishlist": [
+      "TP-1017",
+      "TP-1018",
+      "TP-1015"
+    ]
+  }
+}

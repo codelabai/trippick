@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TRIPPICK — 여행 계획 검증 멀티에이전트 플랫폼 | 7조 포트폴리오</title>
+<meta name="description" content="LangGraph 멀티에이전트 + MCP Gateway 7종 + A2A 제휴사 2곳 + HITL 3단계. 검증은 공개 기준표대로 규칙이 내리고, 여행 검증 컨설턴트가 서명한 검증서만 고객에게. 골든셋 25/25, Release Gate 8/8, pytest 62개.">
+<link rel="icon" type="image/png" href="ui/assets/favicon.png">
+<link rel="icon" type="image/svg+xml" href="ui/assets/mark.svg">
+<link rel="apple-touch-icon" href="ui/assets/apple-touch-icon.png">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<style>
+:root{--ink:#0f2437;--ink2:#33475c;--sub:#5d7286;--line:#e2e9f0;--paper:#f4f7fa;--navy:#0f2437;--navy2:#16405f;
+  --teal:#0e7490;--teal2:#0891b2;--teal-soft:#e6f7fa;--sky:#0ea5e9;--coral:#f97316;--coral-soft:#fff1e7;--sand:#faf5ec;
+  --green:#12B76A;--green-soft:#E7F8EF;--violet:#7A5AF8;--violet-soft:#F0ECFE;--amber:#f79009}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:Pretendard,-apple-system,"Malgun Gothic",sans-serif;color:var(--ink);background:var(--paper);line-height:1.65}
+a{color:inherit}.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+nav{position:sticky;top:0;z-index:20;background:rgba(15,36,55,.96);backdrop-filter:blur(8px)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:62px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;font-weight:900;font-size:19px;letter-spacing:-.02em}
+nav ul{display:flex;gap:20px;list-style:none;margin:0;padding:0;font-size:13.5px;font-weight:700}nav ul a{text-decoration:none;color:#cbd8e4}nav ul a:hover{color:#fff}
+@media(max-width:900px){nav ul{display:none}}
+.hero{background:radial-gradient(110% 90% at 88% 112%,#67e8f9 0%,#0ea5e9 16%,#0c5d7e 42%,var(--navy) 72%);color:#fff;padding:64px 0 54px;position:relative;overflow:hidden}
+.hero:before{content:"";position:absolute;inset:0;background:
+  radial-gradient(200px 60px at 15% 20%,rgba(255,255,255,.14),transparent 70%),
+  radial-gradient(260px 70px at 75% 12%,rgba(255,255,255,.1),transparent 70%),
+  radial-gradient(180px 55px at 55% 30%,rgba(255,255,255,.08),transparent 70%)}
+.hero-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:44px;align-items:center;position:relative}
+.k{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.14em;color:var(--teal2);text-transform:uppercase;margin-bottom:6px}
+.hero .k{color:#a5f3fc}
+.hero h1{font-size:46px;line-height:1.22;letter-spacing:-.03em;margin:8px 0 16px;font-weight:900;word-break:keep-all}.hero h1 em{font-style:normal;color:#fdba74}
+.hero p{color:#e2e9f0;font-size:16.5px;max-width:560px}
+.btns{display:flex;gap:10px;margin:24px 0}.btn{text-decoration:none;font-weight:800;padding:12px 20px;border-radius:12px;font-size:15px;border:1.5px solid rgba(255,255,255,.5);color:#fff}
+.btn.p{background:var(--coral);border-color:var(--coral);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:22px}
+.stats div{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:12px 14px}
+.stats b{display:block;font-size:24px;font-weight:900}.stats small{color:#cbd8e4;font-size:12px}
+.shot{width:100%;border-radius:18px;box-shadow:0 30px 70px rgba(0,0,0,.45);display:block;border:1px solid rgba(255,255,255,.2)}
+section{padding:70px 0}
+h2{font-size:32px;line-height:1.28;margin:0 0 12px;letter-spacing:-.035em;font-weight:900;word-break:keep-all}h2 em{font-style:normal;color:var(--coral)}
+.lead{color:var(--sub);font-size:16px;max-width:820px;margin:0 0 28px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px}
+.card h3{margin:8px 0 6px;font-size:17px}.card p{margin:0;color:var(--sub);font-size:14.5px}
+.tag{display:inline-block;font-size:11.5px;font-weight:800;border-radius:999px;padding:3px 10px;background:var(--teal-soft);color:#0e7490}
+.tag.v{background:var(--violet-soft);color:#5925DC}.tag.g{background:var(--green-soft);color:#067647}.tag.n{background:var(--navy);color:#fff}
+.flow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 22px}
+.flow span{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-weight:800;font-size:14px}
+.flow span.h{background:var(--coral-soft);border-color:#fed7aa;color:#9a3412}.flow span.a{background:var(--green-soft);border-color:#ABEFC6;color:#067647}
+.flow i{color:var(--sub);font-style:normal}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--sub);background:#FCFCFD;padding:9px 12px;border-bottom:1px solid var(--line)}
+td{padding:9px 12px;border-bottom:1px solid #F2F4F7;vertical-align:top}tr:last-child td{border:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.gal{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}.gal figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.gal img{width:100%;display:block;border-bottom:1px solid var(--line)}.gal figcaption{padding:9px 14px;font-size:13.5px;color:var(--sub)}
+.gates{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.gate{background:#fff;border:1px solid var(--line);border-top:4px solid var(--green);border-radius:14px;padding:12px}
+.gate small{color:var(--sub);font-weight:800;font-size:12px}.gate b{display:block;font-size:20px;margin-top:2px}
+.team{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}.team div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}
+.team b{display:block}.team small{color:var(--sub);font-size:12.5px;line-height:1.55;display:block;margin-top:4px}
+.av{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;margin-bottom:8px}
+.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+footer{background:var(--navy);color:#8ba0b3;padding:26px 0;font-size:13px}
+@media(max-width:900px){.hero-grid,.two{grid-template-columns:1fr}.cards,.gal{grid-template-columns:1fr}.team{grid-template-columns:repeat(2,1fr)}.gates{grid-template-columns:repeat(2,1fr)}.hero h1{font-size:34px}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="logo" href="#"><img src="ui/assets/mark.svg" width="32" height="32" alt="" style="border-radius:9px">TRIPPICK</a>
+  <ul><li><a href="#problem">문제</a></li><li><a href="#agents">에이전트</a></li><li><a href="#hitl">사람 서명</a></li><li><a href="#mcp">MCP·A2A</a></li>
+  <li><a href="#quality">품질</a></li><li><a href="#gallery">화면</a></li><li><a href="#team">팀</a></li></ul>
+</div></nav>
+
+<header class="hero"><div class="wrap hero-grid">
+  <div>
+    <span class="k">최종 프로젝트 · 전사 멀티에이전트 · 7조</span>
+    <h1>떠나기 전에, 검증부터.<br><em>AI가 대조하고 여행 검증 컨설턴트가 서명합니다.</em></h1>
+    <p>가상 여행 플랫폼 트립픽트래블의 고객용 서비스. 여러 에이전트가 공급사 감사 보고서 스캔·여행 경보·운영·안전 이력·타 플랫폼 가격·제휴사 견적을 대조하고,
+      점수는 고객 공개 기준표 그대로 규칙이 계산합니다. 검증 컨설턴트가 서명한 검증서만 도착하고, 예약은 그 검증서 조건 그대로만 진행됩니다. 중고차 판정 프로젝트 carpick 의 뼈대를 여행 도메인으로 치환하고 UI 는 상용 여행 플랫폼형으로 새로 만들었습니다.</p>
+    <div class="btns"><a class="btn p" href="https://trippick.streamlit.app">라이브 데모 열기 →</a><a class="btn" href="https://github.com/codelabai/trippick">GitHub 저장소</a></div>
+    <div class="stats"><div><b>25/25</b><small>골든셋</small></div><div><b>8/8</b><small>Release Gate</small></div><div><b>8+2</b><small>에이전트 + A2A 제휴사</small></div><div><b>62</b><small>pytest</small></div></div>
+  </div>
+  <img class="shot" src="docs/images/01_landing.png" alt="TRIPPICK 랜딩">
+</div></header>
+
+<section id="problem"><div class="wrap">
+  <span class="k">Problem</span>
+  <h2>틀린 검증 한 번이 <em>법적 책임</em>이다</h2>
+  <p class="lead">공급사 감사 보고서는 읽기 어렵고, 자연재해·입국제한 이력은 감사 문서에 없고, 공급사의 "안전 완벽합니다"는 검증할 방법이 없습니다.
+    플랫폼이 스스로 검증하려면 원칙이 필요했습니다 — <b>검증은 규칙이 내리고, 에이전트가 대조하고, 사람이 서명한 것만 나간다.</b></p>
+  <div class="cards">
+    <div class="card"><span class="tag">RULES</span><h3>점수는 규칙, 설명은 에이전트</h3><p>고객에게 공개된 검증 기준표를 코드가 계산합니다 — 같은 상품이면 누가 언제 물어도 같은 검증. 문서와 코드가 어긋나면 테스트가 깨집니다. 컨설턴트도 AI 도 점수를 바꿀 수 없습니다.</p></div>
+    <div class="card"><span class="tag v">CRITIC</span><h3>10가지 자동 검증</h3><p>근거·검증 일치·숫자·고지 의무·공급사 주장 대조·외부 게시가 배제·원가 차단·인젝션 흔적·개인정보. 고칠 수 있으면 writer 에게 반려 사유와 함께 돌려보냅니다.</p></div>
+    <div class="card"><span class="tag g">SIGNATURE</span><h3>서명 순간에만 생기는 발행 권한</h3><p>에이전트 토큰엔 발행·결제 권한이 없습니다. 서명 시 60초짜리 토큰에 검증서 해시가, 결제 시 금액·상품·판매가가 묶입니다.</p></div>
+  </div>
+</div></section>
+
+<section id="agents" class="alt"><div class="wrap">
+  <span class="k">LangGraph Workflow</span>
+  <h2>검증 라인을 달리는 <em>에이전트 팀</em></h2>
+  <div class="flow"><span>plan</span><i>→</i><span>inspector</span><span>historian</span><span>appraiser</span><span class="a">partner ×2 (A2A)</span><i>→</i><span>judge (규칙)</span><i>→</i><span>writer</span><i>⇄</i><span>critic</span><i>→</i><span class="h">컨설턴트 서명</span><i>→</i><span class="h">품질감사*</span><i>→</i><span>발행</span><i>→</i><span class="h">고객 예약</span></div>
+  <div class="two">
+    <table><tr><th>패키지</th><th>에이전트에게 일어난 일</th><th>검증</th></tr>
+      <tr><td>TP-1012 타이베이 미식 3일</td><td>감사서 3쪽 판독 불가 → 감점·조건·2차 + 게시판 초특가 인용 재작성</td><td>조건부 88</td></tr>
+      <tr><td>TP-1013 싱가포르 가족 4일</td><td>공급사 설명에 숨은 지시문 → 정화 후 '공급사 주장'으로 대조</td><td>추천 94</td></tr>
+      <tr><td>TP-1007 다낭 휴양 5일</td><td>중대 안전사고 + 여행 경보 미조치</td><td>비추천 58</td></tr>
+      <tr><td>TP-1016 발리 휴양 6일</td><td>감사서엔 정상인데 외부 이력에 자연재해·입국제한급</td><td>비추천 0</td></tr>
+      <tr><td>TP-1020 파리 로맨스 6일</td><td>감사 유효기간 131일 경과 → 재감사 조건</td><td>조건부 95</td></tr></table>
+    <img class="shot" src="docs/images/07_line_board.png" alt="검증 라인 콘솔" style="box-shadow:0 14px 40px rgba(16,24,40,.12)">
+  </div>
+</div></section>
+
+<section id="hitl"><div class="wrap two">
+  <div>
+    <span class="k">Human in the Loop</span>
+    <h2>컨설턴트는 대조만 하면 되게</h2>
+    <p class="lead">검토 작업대는 두 칸입니다 — 고객이 받을 화면 그대로의 미리보기, 그리고 단계 막대·critic 체크리스트·에이전트 기록이 있는 검증 패널.
+      비추천·중대 위험·판독 불가 검증은 품질감사가 한 번 더 봅니다. 예약은 고객이 동의해야 진행되고, 중간에 실패하면 예약금은 자동 환불됩니다.
+      승인 대기 중 서버가 재시작돼도 SQLite 체크포인트에서 그대로 이어집니다.</p>
+  </div>
+  <img class="shot" src="docs/images/14_reserved.png" alt="예약 완료" style="box-shadow:0 14px 40px rgba(16,24,40,.12)">
+</div></section>
+
+<section id="mcp" class="alt"><div class="wrap">
+  <span class="k">MCP Gateway · A2A</span>
+  <h2>도구는 MCP, 다른 회사 에이전트는 <em>A2A</em></h2>
+  <div class="two">
+    <table><tr><th>MCP 서버</th><th>Gateway 정책</th></tr>
+      <tr><td>knowledge (사내 Lake)</td><td>원가(restricted)는 검증 에이전트도 못 봄 — 등급을 토큰으로 덮어씀</td></tr>
+      <tr><td>inventory (패키지·공급사 설명)</td><td>출력 정화 — 공급사가 심은 숨은 지시문 제거, 보안 이벤트 기록</td></tr>
+      <tr><td>history (경보·안전 이력)</td><td>읽기 전용 · 관계 그래프</td></tr>
+      <tr><td>pricing (타 플랫폼 가격)</td><td>신뢰도 낮은 게시판 광고 표시, 중앙값만 적정가로</td></tr>
+      <tr><td>policy (검증 기준·약관)</td><td>고객 공개 기준 원문</td></tr>
+      <tr><td>customer (고객 프로필)</td><td>담당·본인 관계 검사, 연락처는 돌려주지 않음</td></tr>
+      <tr><td>commerce (발행·결제)</td><td>위험도 high — 승인 토큰의 해시·금액·상품 일치 필수</td></tr></table>
+    <table><tr><th>A2A 제휴사 2곳</th><th>방어</th></tr>
+      <tr><td>여유캐피탈 (여행 할부)</td><td rowspan="2">Agent Card 는 회사별 사전 등록 ES256 공개키로 검증 — 변조 카드는 첫 호출에서 거절</td></tr>
+      <tr><td>안심여행보험 (여행자 보험)</td></tr>
+      <tr><td>개인정보</td><td>동의한 견적만, 계약상 제공 항목만 — 이름·연락처 없음. 버린 항목 기록</td></tr>
+      <tr><td>장애</td><td>회사별 서킷 — 한 곳이 죽어도 견적 없이 검증 진행("오늘 제공되지 않았습니다")</td></tr>
+      <tr><td>전달</td><td>SSE 스트리밍·폴링·웹훅 회사별 협상</td></tr></table>
+  </div>
+</div></section>
+
+<section id="quality"><div class="wrap">
+  <span class="k">Release Gate</span>
+  <h2>측정하지 않은 관문은 <em>통과가 아니다</em></h2>
+  <div class="gates">
+    <div class="gate"><small>AuthZ</small><b>1.0</b></div><div class="gate"><small>RAG Quality</small><b>0.974</b></div>
+    <div class="gate"><small>Security (OWASP 10)</small><b>10/10</b></div><div class="gate"><small>Data Leak</small><b>0</b></div>
+    <div class="gate"><small>Cost / 검증</small><b>$0.0028</b></div><div class="gate"><small>Latency p95</small><b>2.03초</b></div>
+    <div class="gate"><small>Regression</small><b>0.0</b></div><div class="gate"><small>Governance</small><b>8/8</b></div>
+  </div>
+  <p class="lead" style="margin-top:16px;font-size:14.5px">에이전트 채점 Step·Plan·E2E·Rubric 1.0 · 골든 검증 8/8 · 골든 챗 17/17 · 시뮬레이션 168건 100% · 모의 모드 실측.</p>
+</div></section>
+
+<section id="gallery" class="alt"><div class="wrap">
+  <span class="k">Screens · Boarding Pass</span>
+  <h2>상용 여행 플랫폼형 UI — 역할마다 다른 플랫폼</h2>
+  <div class="gal">
+    <figure><img src="docs/images/01_landing.png" alt=""><figcaption>랜딩 — 헤더+히어로+섹션+푸터, 종이비행기·검색 카드</figcaption></figure>
+    <figure><img src="docs/images/03_browse.png" alt=""><figcaption>고객 둘러보기 — 목적지 일러스트 패키지 카드</figcaption></figure>
+    <figure><img src="docs/images/13_report.png" alt=""><figcaption>검증서 — 탑승권(게이트 점수 게이지·상태 스탬프·근거 칩)</figcaption></figure>
+    <figure><img src="docs/images/16_chat.png" alt=""><figcaption>물어보기 — 경보 그래프·정책·이력 삭제 요청 거절</figcaption></figure>
+    <figure><img src="docs/images/25_a2a.png" alt=""><figcaption>운영 — A2A 제휴사 2곳 서명 카드·서킷·장애 주입</figcaption></figure>
+    <figure><img src="docs/images/28_quality.png" alt=""><figcaption>운영 — Release Gate 8종 · 골든셋</figcaption></figure>
+  </div>
+</div></section>
+
+<section id="team"><div class="wrap">
+  <span class="k">Team · 7조</span>
+  <h2>누가 무엇을 만들었나</h2>
+  <div class="team">
+    <div><span class="av" style="background:#0e7490">모란</span><b>김모란 · PM</b><small>검증 워크플로우·critic 10종·골든셋</small></div>
+    <div><span class="av" style="background:#7A5AF8">오리</span><b>이오리 · 데이터</b><small>Knowledge Lake 6형식·OCR 폴백·생성기</small></div>
+    <div><span class="av" style="background:#2e6bd9">미금</span><b>박미금 · 보안</b><small>MCP Gateway·관계 그래프·원가 차단</small></div>
+    <div><span class="av" style="background:#12B76A">기흥</span><b>홍기흥 · 백엔드</b><small>MCP 7종·A2A 2곳·OAuth+OBO·saga·가입 API</small></div>
+    <div><span class="av" style="background:#f97316">강남</span><b>최강남 · 화면·QA</b><small>상용 플랫폼형 UI·검증 라인 콘솔·관측·Release Gate</small></div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">© 7조 · TRIPPICK · 모든 회사·인물·패키지·가격·이력은 교육용 가상 데이터입니다 · <a href="https://github.com/codelabai/trippick">github.com/codelabai/trippick</a></div></footer>
+</body>
+</html>
