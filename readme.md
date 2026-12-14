@@ -362,6 +362,7 @@ trippick/
 | `docs/00_커리큘럼_Day_매핑.md` | 커리큘럼 Day002~Day091 어디에 쓰였는지 |
 | `docs/01~06` | 기획·분석·설계·구현·테스트·배포 |
 | `docs/07_시연_가이드.md` | 계정별 시연 절차와 확인 포인트(실측값) · 8분 시연 순서 |
+| `docs/08_기능점검_여정지도.md` | 전체 기능을 순서대로 따라 하며 점검하는 가이드(실측값) · 30분 점검 순서 |
 | `docs/governance/ADR.md` | 아키텍처 결정(검증 규칙·승인 토큰·saga·최소 전송 등) |
 | `docs/governance/THREAT_MODEL.md` | 위협 16종과 대응·검증 |
 | `docs/governance/EVAL_REPORT.md` 등 4종 | 평가·보안·비용·Release Checklist(자동 생성) |

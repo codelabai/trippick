@@ -253,6 +253,7 @@ def signup_page() -> None:
                 if st.button(f"{d['name']} 님으로 바로 시작하기", key="signup_autologin", type="primary", width="stretch", icon=":material/flight_takeoff:"):
                     if do_login(d["username"], "customer", password=d["password"]):
                         ss.signup_done = None
+                        ss.pref = {"theme": "전체", "budget": d.get("budget", 500), "trans": "전체"}  # 가입 때 고른 예산을 둘러보기 필터에 반영
                         st.rerun()
                 if st.button("로그인 화면으로", key="signup_to_login", type="tertiary"):
                     ss.signup_done = None
