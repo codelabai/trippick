@@ -28,7 +28,7 @@ module.exports = {
       fontFamily: {
         sans: ['"Pretendard Variable"', "Pretendard", "-apple-system", "system-ui", "sans-serif"],
         display: ['"Playfair Display"', "serif"],
-        mono: ['"Space Mono"', "ui-monospace", "monospace"],
+        mono: ['"Space Mono"', '"Pretendard Variable"', "Pretendard", "ui-monospace", "monospace"],
         pen: ['"Nanum Pen Script"', "cursive"],
       },
       boxShadow: {
