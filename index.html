@@ -4,7 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TRIPPICK — 여행 계획 검증 멀티에이전트 플랫폼 | 7조 포트폴리오</title>
-<meta name="description" content="LangGraph 멀티에이전트 + MCP Gateway 7종 + A2A 제휴사 2곳 + HITL 3단계. 검증은 공개 기준표대로 규칙이 내리고, 여행 검증 컨설턴트가 서명한 검증서만 고객에게. 골든셋 25/25, Release Gate 8/8, pytest 62개.">
+<meta name="description" content="LangGraph 멀티에이전트 + MCP Gateway 7종 + A2A 제휴사 2곳 + HITL 3단계. 검증은 공개 기준표대로 규칙이 내리고, 여행 검증 컨설턴트가 서명한 검증서만 고객에게. 공항 출발 라운지 콘셉트 반응형 UI(Tailwind). 골든셋 25/25, Release Gate 8/8, pytest 62개.">
+<meta property="og:title" content="TRIPPICK — 여행 계획 검증 멀티에이전트 플랫폼">
+<meta property="og:description" content="AI가 대조하고 여행 검증 컨설턴트가 서명합니다. LangGraph · MCP Gateway · A2A · HITL · 예약 saga.">
+<meta property="og:image" content="https://codelabai.github.io/trippick/docs/images/01_landing.png">
+<meta property="og:url" content="https://codelabai.github.io/trippick/">
 <link rel="icon" type="image/png" href="ui/assets/favicon.png">
 <link rel="icon" type="image/svg+xml" href="ui/assets/mark.svg">
 <link rel="apple-touch-icon" href="ui/assets/apple-touch-icon.png">
@@ -42,7 +46,7 @@ h2{font-size:32px;line-height:1.28;margin:0 0 12px;letter-spacing:-.035em;font-w
 .lead{color:var(--sub);font-size:16px;max-width:820px;margin:0 0 28px}
 .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px}
-.card h3{margin:8px 0 6px;font-size:17px}.card p{margin:0;color:var(--sub);font-size:14.5px}
+.cards.c2{grid-template-columns:1fr 1fr}.card h3{margin:8px 0 6px;font-size:17px}.card p{margin:0;color:var(--sub);font-size:14.5px}
 .tag{display:inline-block;font-size:11.5px;font-weight:800;border-radius:999px;padding:3px 10px;background:var(--teal-soft);color:#0e7490}
 .tag.v{background:var(--violet-soft);color:#5925DC}.tag.g{background:var(--green-soft);color:#067647}.tag.n{background:var(--navy);color:#fff}
 .flow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 22px}
@@ -63,14 +67,14 @@ td{padding:9px 12px;border-bottom:1px solid #F2F4F7;vertical-align:top}tr:last-c
 .av{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;margin-bottom:8px}
 .alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 footer{background:var(--navy);color:#8ba0b3;padding:26px 0;font-size:13px}
-@media(max-width:900px){.hero-grid,.two{grid-template-columns:1fr}.cards,.gal{grid-template-columns:1fr}.team{grid-template-columns:repeat(2,1fr)}.gates{grid-template-columns:repeat(2,1fr)}.hero h1{font-size:34px}.stats{grid-template-columns:repeat(2,1fr)}.btns{flex-wrap:wrap}}
+@media(max-width:900px){.hero-grid,.two{grid-template-columns:1fr}.cards,.gal{grid-template-columns:1fr}.team{grid-template-columns:repeat(2,1fr)}.gates{grid-template-columns:repeat(2,1fr)}.hero h1{font-size:34px}.stats{grid-template-columns:repeat(2,1fr)}.btns{flex-wrap:wrap}.cards.c2{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <nav><div class="wrap">
   <a class="logo" href="#"><img src="ui/assets/mark.svg" width="32" height="32" alt="" style="border-radius:9px">TRIPPICK</a>
   <ul><li><a href="#problem">문제</a></li><li><a href="#agents">에이전트</a></li><li><a href="#hitl">사람 서명</a></li><li><a href="#mcp">MCP·A2A</a></li>
-  <li><a href="#quality">품질</a></li><li><a href="#gallery">화면</a></li><li><a href="#team">팀</a></li></ul>
+  <li><a href="#quality">품질</a></li><li><a href="#design">디자인</a></li><li><a href="#gallery">화면</a></li><li><a href="#team">팀</a></li></ul>
 </div></nav>
 
 <header class="hero"><div class="wrap hero-grid">
@@ -78,8 +82,9 @@ footer{background:var(--navy);color:#8ba0b3;padding:26px 0;font-size:13px}
     <span class="k">최종 프로젝트 · 전사 멀티에이전트 · 7조</span>
     <h1>떠나기 전에, 검증부터.<br><em>AI가 대조하고 여행 검증 컨설턴트가 서명합니다.</em></h1>
     <p>가상 여행 플랫폼 트립픽트래블의 고객용 서비스. 여러 에이전트가 공급사 감사 보고서 스캔·여행 경보·운영·안전 이력·타 플랫폼 가격·제휴사 견적을 대조하고,
-      점수는 고객 공개 기준표 그대로 규칙이 계산합니다. 검증 컨설턴트가 서명한 검증서만 도착하고, 예약은 그 검증서 조건 그대로만 진행됩니다. 중고차 판정 프로젝트 carpick 의 뼈대를 여행 도메인으로 치환하고 UI 는 상용 여행 플랫폼형으로 새로 만들었습니다.</p>
+      점수는 고객 공개 기준표 그대로 규칙이 계산합니다. 검증 컨설턴트가 서명한 검증서만 도착하고, 예약은 그 검증서 조건 그대로만 진행됩니다. 중고차 판정 프로젝트 carpick 의 뼈대를 여행 도메인으로 치환하고, UI 는 '공항 출발 라운지' 콘셉트의 반응형 여행 플랫폼으로 새로 만들었습니다.</p>
     <div class="btns"><a class="btn p" href="https://trippick.streamlit.app">라이브 데모 열기 →</a><a class="btn" href="https://github.com/codelabai/trippick">GitHub 저장소</a></div>
+    <p style="font-size:13px;color:#a9bccd;margin:-8px 0 0">시연 계정 비밀번호 demo1234 · 잠든 앱은 첫 접속에 1~3분 걸립니다</p>
     <div class="stats"><div><b>25/25</b><small>골든셋</small></div><div><b>8/8</b><small>Release Gate</small></div><div><b>8+2</b><small>에이전트 + A2A 제휴사</small></div><div><b>62</b><small>pytest</small></div></div>
   </div>
   <img class="shot" src="docs/images/01_landing.png" alt="TRIPPICK 랜딩">
@@ -156,20 +161,42 @@ footer{background:var(--navy);color:#8ba0b3;padding:26px 0;font-size:13px}
   <p class="lead" style="margin-top:16px;font-size:14.5px">에이전트 채점 Step·Plan·E2E·Rubric 1.0 · 골든 검증 8/8 · 골든 챗 17/17 · 시뮬레이션 168건 100% · 모의 모드 실측.</p>
 </div></section>
 
-<section id="gallery" class="alt"><div class="wrap">
-  <span class="k">Screens · Boarding Pass</span>
-  <h2>상용 여행 플랫폼형 UI — 역할마다 다른 플랫폼</h2>
-  <div class="gal">
-    <figure><img src="docs/images/01_landing.png" alt=""><figcaption>랜딩 — 헤더+히어로+섹션+푸터, 종이비행기·검색 카드</figcaption></figure>
-    <figure><img src="docs/images/03_browse.png" alt=""><figcaption>고객 둘러보기 — 목적지 일러스트 패키지 카드</figcaption></figure>
-    <figure><img src="docs/images/13_report.png" alt=""><figcaption>검증서 — 탑승권(게이트 점수 게이지·상태 스탬프·근거 칩)</figcaption></figure>
-    <figure><img src="docs/images/16_chat.png" alt=""><figcaption>물어보기 — 경보 그래프·정책·이력 삭제 요청 거절</figcaption></figure>
-    <figure><img src="docs/images/25_a2a.png" alt=""><figcaption>운영 — A2A 제휴사 2곳 서명 카드·서킷·장애 주입</figcaption></figure>
-    <figure><img src="docs/images/28_quality.png" alt=""><figcaption>운영 — Release Gate 8종 · 골든셋</figcaption></figure>
+<section id="design" class="alt"><div class="wrap">
+  <span class="k">Design System · Airport Lounge</span>
+  <h2>공항 출발 라운지 — <em>은유 하나로</em> 고객과 직원을 잇다</h2>
+  <p class="lead">2026-12-14 UI 를 전면 개편했습니다. 출발 안내판·탑승권·엽서·여권 도장·수하물 태그라는 공항 은유 하나가 랜딩부터 고객 앱·검증 라인 콘솔까지 이어집니다.
+    Streamlit 위에 Tailwind CSS(미리 컴파일 — Cloud 에 Node 불필요)와 theme.css 를 얹어 데스크톱 · 태블릿 · 모바일에서 같은 화면이 반응형으로 바뀝니다.</p>
+  <div class="two">
+    <div class="cards c2">
+      <div class="card"><span class="tag n">DEPARTURES</span><h3>출발 안내판 히어로</h3><p>실제 패키지가 항공편처럼 시각 순으로 — 목적지·편명·지점·검증 가능 상태.</p></div>
+      <div class="card"><span class="tag">BOARDING PASS</span><h3>탑승권 검증서</h3><p>ICN ✈ 목적지 노선, CSS 반원 점수 게이지, CHECK-IN NOTES 주의등, 컨설턴트 서명 스탬프.</p></div>
+      <div class="card"><span class="tag g">POSTCARD</span><h3>엽서형 패키지 카드</h3><p>여행지 사진·우표 스탬프·공항 코드, 검증 가능·관심·내 예산 이내 배지와 5가지 필터.</p></div>
+      <div class="card"><span class="tag v">PASSPORT</span><h3>여권 도장 검증 단계</h3><p>수집·대조 → 기준표 계산 → 검증서 작성 → 컨설턴트 서명. 수하물 태그 신뢰 지표·NO-FLY LIST.</p></div>
+      <div class="card" style="grid-column:1/-1"><span class="tag">STREAMLIT 한계 넘기</span><h3>구조로 우회한 세 가지</h3><p>위젯이 든 카드는 st.container(key) 자체를 스타일링 · st.html 이 지우는 인라인 SVG 대신 CSS 게이지(conic-gradient)와 Graphviz 흐름도 · 상단바는 음수 여백 겹치기 대신 가로 컨테이너 한 줄.</p></div>
+    </div>
+    <figure style="margin:0;text-align:center"><img src="docs/images/31_mobile_landing.png" alt="모바일 랜딩" style="width:62%;max-width:300px;border-radius:26px;border:8px solid var(--navy);box-shadow:0 20px 50px rgba(16,24,40,.2)">
+      <figcaption style="font-size:13.5px;color:var(--sub);margin-top:10px">모바일(390px) — 같은 랜딩이 세로로 쌓입니다</figcaption></figure>
   </div>
 </div></section>
 
-<section id="team"><div class="wrap">
+<section id="gallery"><div class="wrap">
+  <span class="k">Screens · 로컬 실행 실측 캡처 (2026-12-14)</span>
+  <h2>역할마다 다른 플랫폼 — 고객 앱 · 검증 라인 · 운영 콘솔</h2>
+  <div class="gal">
+    <figure><img src="docs/images/02_login.png" alt="" loading="lazy"><figcaption>로그인 — 사진 분할 화면 · 시연 계정 카드(OAuth 2.1 + PKCE)</figcaption></figure>
+    <figure><img src="docs/images/03_browse.png" alt="" loading="lazy"><figcaption>둘러보기 — 검색·테마·교통·예산·정렬 필터 + 엽서형 패키지 카드</figcaption></figure>
+    <figure><img src="docs/images/05_detail.png" alt="" loading="lazy"><figcaption>패키지 상세 — 여행 정보·경보·감사 고지 + 검증 진행 막대</figcaption></figure>
+    <figure><img src="docs/images/13_report.png" alt="" loading="lazy"><figcaption>탑승권 검증서 — 반원 게이지 88 · CHECK-IN NOTES · 서명 스탬프 · 감점표</figcaption></figure>
+    <figure><img src="docs/images/10_audit_queue.png" alt="" loading="lazy"><figcaption>품질감사 2차 확인 — 칸반 + 고객 화면 미리보기 + 검증 패널</figcaption></figure>
+    <figure><img src="docs/images/16_chat.png" alt="" loading="lazy"><figcaption>물어보기 — 관계 그래프(Text2Cypher) 답변 · 위험 이력 누락 요청 거절</figcaption></figure>
+    <figure><img src="docs/images/22_trace.png" alt="" loading="lazy"><figcaption>실행 추적 — LangGraph 에이전트 흐름도(Graphviz) + 워터폴</figcaption></figure>
+    <figure><img src="docs/images/20_ops_dashboard.png" alt="" loading="lazy"><figcaption>운영 콘솔 — KPI·최근 검증·운영 신호 · 하위 탭 7개</figcaption></figure>
+    <figure><img src="docs/images/25_a2a.png" alt="" loading="lazy"><figcaption>A2A 제휴사 2곳 — 서명 카드·전달 방식·서킷·장애 주입</figcaption></figure>
+    <figure><img src="docs/images/28_quality.png" alt="" loading="lazy"><figcaption>품질 — Release Gate 8종 · 에이전트 4종 채점 · Ragas</figcaption></figure>
+  </div>
+</div></section>
+
+<section id="team" class="alt"><div class="wrap">
   <span class="k">Team · 7조</span>
   <h2>누가 무엇을 만들었나</h2>
   <div class="team">
@@ -177,10 +204,10 @@ footer{background:var(--navy);color:#8ba0b3;padding:26px 0;font-size:13px}
     <div><span class="av" style="background:#7A5AF8">오리</span><b>이오리 · 데이터</b><small>Knowledge Lake 6형식·OCR 폴백·생성기</small></div>
     <div><span class="av" style="background:#2e6bd9">미금</span><b>박미금 · 보안</b><small>MCP Gateway·관계 그래프·원가 차단</small></div>
     <div><span class="av" style="background:#12B76A">기흥</span><b>홍기흥 · 백엔드</b><small>MCP 7종·A2A 2곳·OAuth+OBO·saga·가입 API</small></div>
-    <div><span class="av" style="background:#f97316">강남</span><b>최강남 · 화면·QA</b><small>상용 플랫폼형 UI·검증 라인 콘솔·관측·Release Gate</small></div>
+    <div><span class="av" style="background:#f97316">강남</span><b>최강남 · 화면·QA</b><small>공항 라운지 반응형 UI(Tailwind)·검증 라인 콘솔·관측·Release Gate</small></div>
   </div>
 </div></section>
 
-<footer><div class="wrap">© 7조 · TRIPPICK · 모든 회사·인물·패키지·가격·이력은 교육용 가상 데이터입니다 · <a href="https://github.com/codelabai/trippick">github.com/codelabai/trippick</a></div></footer>
+<footer><div class="wrap">© 7조 · TRIPPICK · 모든 회사·인물·패키지·가격·이력은 교육용 가상 데이터입니다 · 사진 Unsplash · <a href="https://github.com/codelabai/trippick">github.com/codelabai/trippick</a> · <a href="https://trippick.streamlit.app">trippick.streamlit.app</a> · 최종 갱신 2026-12-14</div></footer>
 </body>
 </html>
