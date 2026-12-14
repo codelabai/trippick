@@ -1,0 +1,31 @@
+# trippick — 작업 인계 문서
+
+여행 계획 검증 멀티에이전트 플랫폼(carpick 변환). 라이브: Streamlit Cloud · GitHub: https://github.com/codelabai/trippick (branch `main`).
+
+## 실행 · 검증
+
+- 실행: `run.bat` 또는 `streamlit run ui/app.py --server.port 8501` — 인가 서버(:8051)·API(:8050)·제휴사 A2A(:8052 여유캐피탈 · :8053 안심여행보험)는 화면이 자동으로 띄운다(boot_api, `app/` 코드 해시가 바뀌면 재기동).
+- 테스트: `PYTHONUTF8=1 .venv/Scripts/python -m pytest tests/ -q` (62개, 약 18초)
+- 평가: `PYTHONUTF8=1 .venv/Scripts/python -m eval.run_eval` (골든 25 + Release Gate 8종). 다시 돌리면 `eval/report.*`·`docs/governance/*` 의 시간 수치만 바뀐다 — 의미 있는 변화가 없으면 커밋하지 말고 되돌릴 것.
+- 린트: `.venv/Scripts/python -m pyflakes ui/ app/`
+- 상태 초기화: 서버 끄고 `data/state/<날짜>` 삭제(git 무시 폴더).
+
+## 계정 (비밀번호 전부 demo1234)
+
+- 고객: gaon(문가온) · haram(배하람) · eungyeol(차은결)
+- 직원: kim.plan(수원 컨설턴트) · hong.plan(부산·대전 수석) · park.qa(품질감사) · lee.cs(상담) · choi.ops(운영)
+- 지점 → 컨설턴트(data/manifest.json branches): 서울·수원 = kim.plan, 부산·대전 = hong.plan. 컨설턴트는 자기 지점 상품만 본다.
+
+## UI 디자인 시스템 (2026-12-14 전면 개편 — '공항 출발 라운지' 콘셉트)
+
+- **구조**: `ui/app.py`(부팅·라우터) → `tp_shell.topbar()`(전 페이지 공통 상단바) → `tp_public`(랜딩·로그인·가입) / `tp_customer`(고객 앱) / `tp_staff`(검증 라인·운영 콘솔). 공용 부품은 `tp_kit`, 세션·OAuth·이동(`go()`)은 `tp_client`.
+- **이동**: `ss.page` 하나로 라우팅한다. 고객 `browse`(+`ss.vid` 상세) · `reports`(+`ss.rid` 검증서) · `chat` · `profile`. 직원 `line` · `auditq` · `trace` · `audit` · `tickets` · `ops`(운영 콘솔 하위 탭은 `ss.ops_tab`). 로그인 직후 첫 화면은 `tp_client.HOME`.
+- **Tailwind**: `ui/tailwind.css` 는 미리 컴파일해 커밋한다(Streamlit Cloud 에 Node 불필요). ui/*.py 의 클래스를 바꾸면 `npm install` 후 `npm run build:css`. preflight 는 꺼져 있고 테마 색(night·teal·coral·sky·leaf·rose…)은 `ui/tailwind.config.js`. 클래스는 완전한 문자열로 쓸 것(f"bg-{tone}" 금지 — `tp_kit.TONE` 같은 맵 사용).
+- **theme.css**: Streamlit 위젯 재단장 + 여행 테마 장식(출발 안내판·탑승권·엽서·여권 도장·수하물 태그·CSS 게이지). **CSS 파일에 `<` 문자를 쓰지 말 것** — st.html 의 DOMPurify 가 style 태그를 통째로 지운다(주석 포함).
+- **HTML 은 `tp_kit.html()`(= st.html)**. 위젯이 들어가는 카드는 HTML 로 감싸지 말고 `st.container(key=...)` → CSS `.st-key-<키>`. 키 접두사: `sec-`(전폭 섹션) `pg-`(페이지 셸) `card-`(카드) `acct-`(계정 행) `pk-`(패키지 카드) `rc-`(내 검증서) `lane-`/`kc-`/`ksel-`(칸반) `tk-`(상담). 키의 `.` 은 클래스에서 `-` 로 바뀐다(`acct-kim.plan` → `.st-key-acct-kim-plan`).
+- **st.html 은 인라인 `<svg>` 와 `data:image/svg+xml` 이미지를 지운다.** 점수 게이지는 CSS(conic-gradient), 에이전트 흐름도는 `st.graphviz_chart`(`tp_kit.graph_dot`)로 그린다. 아이콘은 Font Awesome `<i>` 를 쓴다.
+- **위젯 기본값**: 세션 값으로 미리 채우는 위젯(둘러보기 필터 `f_*`, `a2a_mode`, `ops_tab`)에는 기본값 인자를 주지 말 것 — 둘 다 주면 Streamlit 이 경고한다. `ss.setdefault` 로 먼저 채운다.
+- **폰트·아이콘·사진**: 본문 Pretendard(눈누, config.toml `font`) · 영문 장식 Playfair Display · 탑승권 숫자 Space Mono · 손글씨 Nanum Pen Script(구글, @import) · Font Awesome 6.5.2 free(@import — 이름이 free 세트에 있는지 확인할 것, 예: `file-magnifying-glass` 는 없다) · 사진 Unsplash(`tp_kit.IMG`/`DEST`, 패키지 이름 첫 단어 → 공항 코드·사진).
+- **파비콘·로고**: `ui/assets/mark.svg`·`favicon.png`·`favicon-32.png`·`apple-touch-icon.png`(index.html 포트폴리오도 사용). 고치려면 `python ui/assets/make_brand.py`(Playwright Chromium 으로 같은 SVG 를 PNG 로 렌더링).
+- **스크린샷 검증**: `pip install playwright && playwright install chromium` 후 1440 · 900 · 390 폭으로 확인. Streamlit 은 `main.stMain` 이 스크롤하므로 full_page 대신 뷰포트 높이를 크게 잡고, Unsplash 사진이 로드되도록 몇 초 기다린다.
+- **파이썬 UI 모듈을 고친 뒤에는 Streamlit 을 재시작**하고 확인할 것 — 브라우저 세션이 없을 때 고친 모듈은 다시 불러오지 않아 옛 화면이 보일 수 있다(CSS 는 매 실행 다시 읽어서 바로 반영된다).

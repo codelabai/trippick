@@ -1,0 +1,18 @@
+/* TRIPPICK Tailwind 입력 — 전역 리셋(preflight) 없이 components·utilities 만 생성한다. 빌드: npm run build:css */
+@tailwind base;        /* preflight 는 꺼져 있어 --tw-* 변수 기본값만 나온다(transform·filter 유틸리티에 필요) */
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .tp-eyebrow { @apply text-[.72rem] font-extrabold uppercase tracking-[.22em] text-teal; }
+  .tp-title { @apply font-extrabold tracking-tight text-night; }
+  .tp-card { @apply rounded-2xl border border-line bg-white p-5 shadow-soft; }
+  .tp-card-hover { @apply transition duration-200 hover:-translate-y-1 hover:border-teal/50 hover:shadow-lift; }
+  .tp-pill { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[.72rem] font-bold leading-5; }
+  .tp-kpi { @apply rounded-xl border border-line bg-white px-4 py-3 shadow-soft; }
+  .tp-kpi-label { @apply text-[.72rem] font-semibold text-sub; }
+  .tp-kpi-value { @apply mt-0.5 block text-xl font-extrabold text-night; }
+  .tp-section { @apply mx-auto w-full max-w-site px-5 py-16 md:px-10 md:py-24; }
+  .tp-row { @apply flex items-start gap-3 border-b border-dashed border-line py-2.5 text-sm last:border-b-0; }
+  .tp-muted { @apply text-[.8rem] text-sub; }
+}

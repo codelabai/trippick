@@ -323,8 +323,9 @@ trippick/
 │  ├─ ops/           tracing.py(실행 트리+OTel) ledger.py(FinOps)
 │  ├─ security/      aserver.py(OAuth+OIDC+토큰 교환+동적 가입 계정) tokens.py oidc.py
 │  ├─ chat/service.py  main.py(회원가입 API 포함)  domain.py  config.py  buildsig.py
-├─ ui/               app.py(라우터+부팅) tp_public.py(랜딩·로그인·회원가입) tp_customer.py(고객 앱)
-│                    tp_staff.py(검증 라인 콘솔) tp_kit.py(탑승권 검증서·일러스트·그래프) tp_client.py(OAuth·세션) theme.css assets/
+├─ ui/               app.py(라우터+부팅) tp_shell.py(상단바·푸터) tp_public.py(랜딩·로그인·회원가입) tp_customer.py(고객 앱)
+│                    tp_staff.py(검증 라인 콘솔) tp_kit.py(탑승권 검증서·게이지·콘솔 부품) tp_client.py(OAuth·세션)
+│                    theme.css + tailwind.css(npm run build:css) assets/(로고·파비콘 — make_brand.py)
 ├─ eval/             run_eval.py golden_verdict.jsonl(8) golden_chat.jsonl(17) harness.py ragas_lite.py calibration.json baseline.json report.md
 ├─ tests/            62개 (lake·graph·gateway·a2a·agents·chat·oauth·api·eval)
 ├─ data/             make_data.py(기준일 상대 생성기) raw/ 26문서 manifest.json approved_partners.json

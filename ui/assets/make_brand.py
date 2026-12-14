@@ -1,99 +1,49 @@
-"""TRIPPICK 브랜드 자산 생성기 — 로고·파비콘·챗 아바타.
+"""TRIPPICK 브랜드 자산 생성기 — 로고 마크(SVG)와 파비콘·터치 아이콘(PNG).
 
-심볼: 노란 마름모 '주의' 도로표지 안의 자동차 + 차선 점선 = "중고차를 살필 때 주의할 것을 짚어 준다".
-같은 좌표(64 격자)로 SVG 와 PNG 를 함께 만들어 모양이 어긋나지 않게 한다.
-실행: python ui/assets/make_brand.py
+심볼: 바다→밤하늘 그라데이션 둥근 사각형 + 이륙하는 흰 비행기(Font Awesome Free 'plane', CC BY 4.0) + 코랄 검증 체크 배지
+     = "떠나기 전에, 검증부터". PNG 는 같은 SVG 를 Chromium(Playwright)으로 렌더링해 모양이 어긋나지 않게 한다.
+실행: python ui/assets/make_brand.py   (pip install playwright && playwright install chromium 필요)
 """
 from __future__ import annotations
 
 from pathlib import Path
 
-from PIL import Image, ImageDraw
-
 OUT = Path(__file__).parent
-YELLOW, INK, GREEN, WHITE = "#ffc72c", "#1b1f24", "#0b6b46", "#ffffff"
-
-DIAMOND = [(32, 2), (62, 32), (32, 62), (2, 32)]
-DIAMOND_IN = [(32, 6.5), (57.5, 32), (32, 57.5), (6.5, 32)]
-BODY = [(16, 39), (16, 33.5), (19, 30.5), (24, 29.2), (28.3, 23.5), (39, 23.5), (44, 29.2), (48, 30.6), (49, 33.5), (49, 39)]
-WIN_F = [(29.6, 25.4), (33, 25.4), (33, 29), (26.6, 29)]
-WIN_R = [(35, 25.4), (38.4, 25.4), (41.6, 29), (35, 29)]
-WHEELS = [(23, 39), (42, 39)]
-DASHES = [(20, 45.5, 28, 47.5), (36, 45.5, 44, 47.5)]
-
-
-def pts(p):
-    return " ".join(f"{x},{y}" for x, y in p)
+TEAL, NAVY, CORAL = "#0e7490", "#0b2545", "#f97316"
+# Font Awesome Free 6.5.2 solid/plane (viewBox 576x512) — https://fontawesome.com/license/free
+PLANE = ("M482.3 192c34.2 0 93.7 29 93.7 64c0 36-59.5 64-93.7 64l-116.6 0L265.2 495.9c-5.7 10-16.3 16.1-27.8 16.1l-56.2 0c-10.6 0-18.3-10.2-15.4-20.4"
+         "l49-171.6L112 320 68.8 377.6c-3 4-7.8 6.4-12.8 6.4l-42 0c-7.8 0-14-6.3-14-14c0-1.3 .2-2.6 .5-3.9L32 256 .5 145.9c-.4-1.3-.5-2.6-.5-3.9"
+         "c0-7.8 6.3-14 14-14l42 0c5 0 9.8 2.4 12.8 6.4L112 192l102.9 0-49-171.6C162.9 10.2 170.6 0 181.2 0l56.2 0c11.5 0 22.1 6.2 27.8 16.1"
+         "L365.7 192l116.6 0z")
 
 
 def mark_svg(size: int = 64) -> str:
-    wheels = "".join(f'<circle cx="{x}" cy="{y}" r="4.2" fill="{INK}"/><circle cx="{x}" cy="{y}" r="1.6" fill="{YELLOW}"/>'
-                     for x, y in WHEELS)
-    dashes = "".join(f'<rect x="{a}" y="{b}" width="{c - a}" height="{d - b}" rx="1" fill="{INK}"/>' for a, b, c, d in DASHES)
+    # 비행기: 576x512 → 폭 40 으로 줄이고 -32° 기울여 이륙하는 각도로, 사각형 중앙에서 살짝 왼쪽 위
+    plane = f'<g transform="translate(30 30) rotate(-32) translate(-20 -17.8) scale(0.0694)"><path d="{PLANE}" fill="#fff"/></g>'
+    badge = (f'<circle cx="49" cy="49" r="11" fill="{CORAL}" stroke="#fff" stroke-width="2.6"/>'
+             '<path d="M44.2 49.2l3.4 3.4 6.4-6.8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>')
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="{size}" height="{size}">'
-            f'<polygon points="{pts(DIAMOND)}" fill="{YELLOW}" stroke="{INK}" stroke-width="2.4" stroke-linejoin="round"/>'
-            f'<polygon points="{pts(DIAMOND_IN)}" fill="none" stroke="{INK}" stroke-width="1.6" stroke-linejoin="round"/>'
-            f'<polygon points="{pts(BODY)}" fill="{INK}" stroke="{INK}" stroke-width="1" stroke-linejoin="round"/>'
-            f'<polygon points="{pts(WIN_F)}" fill="{YELLOW}"/><polygon points="{pts(WIN_R)}" fill="{YELLOW}"/>'
-            f'{wheels}{dashes}</svg>')
+            f'<defs><linearGradient id="tp-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{TEAL}"/>'
+            f'<stop offset="1" stop-color="{NAVY}"/></linearGradient></defs>'
+            f'<rect x="1" y="1" width="62" height="62" rx="15" fill="url(#tp-g)"/>{plane}{badge}</svg>')
 
 
-def logo_svg() -> str:
-    """가로형 로고: 고속도로 안내표지(녹색) 판 위에 심볼과 워드마크."""
-    inner = mark_svg(64).replace('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">', "").replace("</svg>", "")
-    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 96" width="360" height="96">'
-            f'<rect x="1" y="1" width="358" height="94" rx="14" fill="{GREEN}"/>'
-            f'<rect x="6" y="6" width="348" height="84" rx="10" fill="none" stroke="{WHITE}" stroke-width="2.5"/>'
-            f'<g transform="translate(16 16)">{inner}</g>'
-            f'<text x="94" y="52" font-family="Pretendard, Segoe UI, sans-serif" font-size="38" font-weight="900" fill="{WHITE}" '
-            f'letter-spacing="2">CAR<tspan fill="{YELLOW}">PICK</tspan></text>'
-            f'<text x="96" y="76" font-family="Pretendard, Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#d7efe3" '
-            f'letter-spacing="1">검차 데스크 · RAG  →</text></svg>')
-
-
-def mark_png(px: int, pad: float = 0.0) -> Image.Image:
-    s = 8  # 슈퍼샘플링
-    big = px * s
-    img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    k = big / (64 + 2 * pad)
-
-    def t(p):
-        return [((x + pad) * k, (y + pad) * k) for x, y in p]
-
-    d.polygon(t(DIAMOND), fill=INK)
-    shrink = [(32, 4.6), (59.4, 32), (32, 59.4), (4.6, 32)]
-    d.polygon(t(shrink), fill=YELLOW)
-    d.line(t(DIAMOND_IN + DIAMOND_IN[:1]), fill=INK, width=max(1, int(1.6 * k)), joint="curve")
-    d.polygon(t(BODY), fill=INK)
-    d.polygon(t(WIN_F), fill=YELLOW)
-    d.polygon(t(WIN_R), fill=YELLOW)
-    for x, y in WHEELS:
-        for r, c in ((4.2, INK), (1.6, YELLOW)):
-            (a, b), = t([(x - r, y - r)])
-            (c2, d2), = t([(x + r, y + r)])
-            d.ellipse([a, b, c2, d2], fill=c)
-    for a, b, c, e in DASHES:
-        (x1, y1), (x2, y2) = t([(a, b), (c, e)])
-        d.rounded_rectangle([x1, y1, x2, y2], radius=k, fill=INK)
-    return img.resize((px, px), Image.LANCZOS)
-
-
-def avatar_png(px: int, bg: str, mark: bool) -> Image.Image:
-    img = Image.new("RGBA", (px, px), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle([0, 0, px - 1, px - 1], radius=px // 5, fill=bg)
-    if mark:
-        m = mark_png(int(px * 0.86))
-        img.alpha_composite(m, ((px - m.width) // 2, (px - m.height) // 2))
-    return img
+def render_png(svg: str, px: int, path: Path, pad: int = 0) -> None:
+    from playwright.sync_api import sync_playwright
+    inner = svg.replace('width="64" height="64"', f'width="{px - 2 * pad}" height="{px - 2 * pad}"')
+    page_html = f'<html><body style="margin:0;background:transparent"><div style="padding:{pad}px;width:{px - 2 * pad}px">{inner}</div></body></html>'
+    with sync_playwright() as p:
+        br = p.chromium.launch()
+        pg = br.new_page(viewport={"width": px, "height": px}, device_scale_factor=1)
+        pg.set_content(page_html)
+        pg.screenshot(path=str(path), omit_background=True, clip={"x": 0, "y": 0, "width": px, "height": px})
+        br.close()
 
 
 if __name__ == "__main__":
-    (OUT / "mark.svg").write_text(mark_svg(), encoding="utf-8")
-    (OUT / "logo.svg").write_text(logo_svg(), encoding="utf-8")
-    mark_png(64).save(OUT / "favicon.png")
-    mark_png(180, pad=6).save(OUT / "apple-touch-icon.png")
-    mark_png(32).save(OUT / "favicon-32.png")
-    avatar_png(96, "#1b1f24", True).save(OUT / "avatar_bot.png")
+    svg = mark_svg()
+    (OUT / "mark.svg").write_text(svg, encoding="utf-8")
+    render_png(svg, 256, OUT / "favicon.png")
+    render_png(svg, 32, OUT / "favicon-32.png")
+    render_png(svg, 180, OUT / "apple-touch-icon.png", pad=10)
     print("ok:", sorted(p.name for p in OUT.iterdir() if p.suffix in (".svg", ".png")))

@@ -11,3 +11,4 @@ _tmp/
 .st_boot.log
 .qa*/
 qa_mobile*.py
+node_modules/

@@ -1,9 +1,17 @@
 [theme]
 base = "light"
 primaryColor = "#0e7490"
-backgroundColor = "#f4f7fa"
-secondaryBackgroundColor = "#ffffff"
-textColor = "#0f2437"
+backgroundColor = "#f7f3ec"
+secondaryBackgroundColor = "#eef5f8"
+textColor = "#13293d"
+linkColor = "#0e7490"
+borderColor = "#dbe3ea"
+showWidgetBorder = true
+baseRadius = "0.75rem"
+buttonRadius = "full"
+# 본문·제목: 눈누 Pretendard(가변, CDN) — 영문 장식(Playfair Display)·탑승권 숫자(Space Mono)·손글씨(Nanum Pen Script)는 구글 폰트(@import)
+font = "Pretendard Variable:https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css, sans-serif"
+headingFont = "Pretendard Variable, sans-serif"
 
 [server]
 headless = true

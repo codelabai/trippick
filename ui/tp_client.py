@@ -20,10 +20,11 @@ LOGIN_SCOPE = {"customer": "openid report:read verdict:request chat:ask deal:app
                "counselor": "openid report:read consult:read consult:write",
                "ops": "openid report:read ops:read run:create lake:read"}
 STEP_UP = {"ops": "ops:admin", "auditor": "audit:read"}
+HOME = {"customer": "browse", "appraiser": "line", "auditor": "auditq", "counselor": "tickets", "ops": "ops"}
 
 ss = st.session_state
 DEFAULTS = {"token": None, "user": None, "oauth": None, "chat": [], "sel": None, "flash": None,
-            "page": "landing", "vid": None, "rid": None, "cnav": "둘러보기", "signup_done": None}
+            "page": "landing", "vid": None, "rid": None, "signup_done": None, "need_stepup": False, "pref": None}
 
 
 def init_state() -> None:
@@ -117,13 +118,14 @@ def do_login(username: str, role: str, extra: str = "", password: str = "demo123
         st.error(f"로그인 실패 — {e}")
         return False
     ss.token, ss.user, ss.oauth = res["token"], res["user"], {"steps": res["steps"], "scope": res["scope"]}
-    ss.page = "app"
+    ss.page = HOME[role]
     return True
 
 
 def step_up() -> None:
-    role = ss.user["role"]
+    role, page = ss.user["role"], ss.page
     if do_login(ss.user["username"], role, STEP_UP.get(role, "")):
+        ss.page, ss.need_stepup = page, False      # 권한만 올리고 보던 화면에 머문다
         ss.flash = f"권한 상승 완료 — {STEP_UP.get(role)} 이(가) 담긴 새 토큰을 받았습니다(step-up)"
         st.rerun()
 
@@ -131,6 +133,13 @@ def step_up() -> None:
 def logout() -> None:
     for k in ("token", "user", "oauth", "sel", "flash", "vid", "rid"):
         ss[k] = None
-    ss.page = "landing"
-    ss.chat = []
+    ss.page, ss.chat, ss.need_stepup = "landing", [], False
+    st.rerun()
+
+
+def go(page: str, **kw) -> None:
+    """화면 이동 — 세션 값을 바꾸고 다시 그린다(HTML 앵커는 Streamlit 액션을 부를 수 없으므로 이동은 전부 버튼으로)."""
+    ss.page = page
+    for k, v in kw.items():
+        ss[k] = v
     st.rerun()

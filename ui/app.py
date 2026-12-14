@@ -3,10 +3,11 @@
 실행: streamlit run ui/app.py
 인가 서버(:8051)·API(:8050)·제휴사 A2A 에이전트 2곳(:8052·:8053)이 없으면 boot_api() 가 자식 프로세스로 띄운다(Streamlit Cloud 대응).
 
-화면 구조 — 상용 여행 플랫폼처럼:
-- 비로그인: 랜딩(헤더+히어로+인기 패키지+검증 과정+신뢰+CTA+푸터) · 로그인 · 회원가입
-- 고객: 둘러보기 · 패키지 상세와 검증 받기 · 내 검증서와 예약 · 물어보기 · 내 정보
-- 임직원: '검증 라인' 콘솔 — 검증 컨설턴트(서명) · 품질감사(2차·감사 로그) · 고객상담(상담 연결) · 운영(추적·Gateway·A2A·거래·비용·품질·Lake)
+화면 구조 — 상용 여행 플랫폼처럼(모든 화면 위에 같은 상단바, tp_shell.topbar):
+- 비로그인: 랜딩(출발 안내판 히어로 · 탑승권 검색 · 엽서 패키지 · 여권 도장 검증 과정 · 신뢰 · 탑승 금지 목록 · 항공권 CTA · 푸터) · 로그인 · 회원가입
+- 고객: 둘러보기 → 패키지 상세와 검증 받기 · 내 검증서(탑승권)와 예약 · 물어보기 · 내 정보
+- 임직원: '검증 라인' 콘솔 — 검증 컨설턴트(서명) · 품질감사(2차·감사 로그) · 고객상담(상담 연결) · 운영 콘솔(대시보드·Gateway·A2A·거래·비용·품질·Lake)
+디자인: Tailwind 유틸리티(ui/tailwind.css, `npm run build:css` 로 생성) + theme.css(위젯·테마 장식) · Pretendard(눈누) · 구글 폰트 · Font Awesome · Unsplash.
 """
 from __future__ import annotations
 
@@ -22,9 +23,11 @@ sys.path.insert(0, str(ROOT))
 sys.path.append(str(Path(__file__).resolve().parent))   # 뒤에 붙여야 ui/app.py 가 app 패키지를 가리지 않는다
 
 st.set_page_config(page_title="TRIPPICK · 떠나기 전에, 검증부터", page_icon=str(ROOT / "ui" / "assets" / "favicon.png"), layout="wide")
-st.markdown(f"<style>{(Path(__file__).parent / 'theme.css').read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
 
 from tp_client import API, AS_URL, CAPITAL_URL, INSURANCE_URL, init_state, ss  # noqa: E402
+from tp_kit import load_assets  # noqa: E402
+
+load_assets()
 
 
 @st.cache_resource
@@ -105,18 +108,20 @@ BOOT = boot_api()
 init_state()
 
 # ======================================================================= 라우팅
+import tp_customer  # noqa: E402
 import tp_public  # noqa: E402
+import tp_staff  # noqa: E402
+from tp_shell import flash, topbar  # noqa: E402
 
-if not ss.token:
-    if ss.get("page") == "login":
-        tp_public.login_page()
-    elif ss.get("page") == "signup":
-        tp_public.signup_page()
-    else:
-        tp_public.landing_page()
-elif ss.user["role"] == "customer":
-    import tp_customer
-    tp_customer.customer_view()
-else:
-    import tp_staff
-    tp_staff.staff_view()
+
+def router() -> None:
+    topbar()
+    if not ss.token:
+        {"login": tp_public.login_page, "signup": tp_public.signup_page}.get(ss.page, tp_public.landing_page)()
+        return
+    with st.container(key="pg-app"):
+        flash()
+        (tp_customer.customer_view if ss.user["role"] == "customer" else tp_staff.staff_view)()
+
+
+router()
