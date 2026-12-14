@@ -9,6 +9,7 @@ LLM 은 근거가 붙은 문장을 고객 눈높이로 다듬기만 한다(rewri
 from __future__ import annotations
 
 import json
+import logging
 import re
 
 import httpx
@@ -54,7 +55,7 @@ class RemoteLLM:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
             body = {"system_instruction": {"parts": [{"text": SYSTEM}]}, "contents": [{"parts": [{"text": prompt}]}],
                     "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}}
-            r = httpx.post(url, params={"key": self.key}, json=body, timeout=30)
+            r = httpx.post(url, headers={"x-goog-api-key": self.key}, json=body, timeout=30)  # 키를 URL 에 넣지 않는다 — 오류 메시지·로그에 URL 이 찍힌다
             r.raise_for_status()
             return r.json()["candidates"][0]["content"]["parts"][0]["text"]
         r = httpx.post("https://api.openai.com/v1/chat/completions", timeout=30, headers={"Authorization": f"Bearer {self.key}"},
@@ -68,9 +69,37 @@ class RemoteLLM:
                   + spotlight(json.dumps(lines, ensure_ascii=False), "verdict-draft"))
         try:
             out = json.loads(self.complete(prompt, tier)).get("lines", [])
-        except Exception:
+        except Exception as e:
+            logging.getLogger(__name__).warning("LLM 다듬기 실패 — 원문 유지: %s", safe_error(e))
             return list(lines)
         return [o if guard_same_facts(src, o) else src for src, o in zip(lines, out)] + lines[len(out):]
+
+
+_SECRET_PATTERNS = [re.compile(r"(?i)([?&]key=)[^&\s'\"]+"), re.compile(r"(?i)(bearer\s+)[\w.\-]+"),
+                    re.compile(r"()\bAIza[\w\-]{20,}"), re.compile(r"()\bAQ\.[\w.\-]{20,}"),
+                    re.compile(r"()\bsk-[\w\-]{16,}")]
+
+
+def redact(text: str) -> str:
+    """API 키처럼 보이는 값을 가린다(쿼리 key=, Bearer 토큰, Gemini AIza·AQ. 키, OpenAI sk- 키)."""
+    for p in _SECRET_PATTERNS:
+        text = p.sub(lambda m: m.group(1) + "***", text)
+    return text
+
+
+def safe_error(e: Exception) -> str:
+    """화면·로그에 남겨도 되는 LLM 오류 요약 — 요청 URL·헤더는 빼고 상태 코드와 제공자 메시지만, 키는 가린다."""
+    if isinstance(e, httpx.HTTPStatusError):
+        try:
+            msg = e.response.json().get("error", {}).get("message", "")
+        except Exception:
+            msg = ""
+        return redact(f"HTTP {e.response.status_code} {e.response.reason_phrase} {msg[:160]}".strip())
+    if isinstance(e, httpx.TimeoutException):
+        return "응답 시간 초과"
+    if isinstance(e, httpx.HTTPError):
+        return f"네트워크 오류({type(e).__name__})"
+    return redact(f"{type(e).__name__}: {e}")[:200]
 
 
 def guard_same_facts(src: str, new: str) -> bool:

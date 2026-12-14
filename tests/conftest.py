@@ -1,4 +1,9 @@
 import os
+
+# 테스트는 항상 모의 LLM 으로 — 환경에 키가 있어도 실제 모델을 부르지 않는다(결과가 결정적이어야 한다).
+# load_dotenv 는 이미 있는 환경 변수를 덮지 않으므로, app 을 import 하기 전에 빈 값으로 고정한다.
+for _k in ("OPENAI_API_KEY", "GEMINI_API_KEY"):
+    os.environ[_k] = ""
 import shutil
 import tempfile
 

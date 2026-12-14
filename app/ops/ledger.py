@@ -17,7 +17,8 @@ from dataclasses import asdict, dataclass
 from ..config import settings
 
 PRICES = {"small": (0.25, 1.25), "medium": (3.0, 15.0), "large": (15.0, 75.0), "mock": (0.0, 0.0)}
-MODEL_NAMES = {"small": "gemini-2.5-flash-lite", "medium": "gemini-2.5-flash", "large": "gemini-2.5-pro", "mock": "mock-extractive"}
+MODEL_NAMES = {"small": settings.gemini_model_small, "medium": settings.gemini_model_medium, "large": settings.gemini_model_large,
+               "mock": "mock-extractive"}
 TIERS = ["small", "medium", "large"]
 BATCH_DISCOUNT, CACHE_READ_RATIO = 0.5, 0.1
 

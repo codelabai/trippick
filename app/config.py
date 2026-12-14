@@ -29,6 +29,10 @@ def _today() -> dt.date:
 class Settings:
     gemini_key: str = field(default_factory=lambda: _env("GEMINI_API_KEY"))
     openai_key: str = field(default_factory=lambda: _env("OPENAI_API_KEY"))
+    # Gemini 모델 등급(라우팅) — 제공자가 모델을 내리면 환경 변수로만 바꾼다. gemini-2.5-* 는 2026-12 새 사용자에게 404
+    gemini_model_small: str = field(default_factory=lambda: _env("GEMINI_MODEL_SMALL", "gemini-3.5-flash-lite"))
+    gemini_model_medium: str = field(default_factory=lambda: _env("GEMINI_MODEL_MEDIUM", "gemini-3.5-flash"))
+    gemini_model_large: str = field(default_factory=lambda: _env("GEMINI_MODEL_LARGE", "gemini-pro-latest"))
     redis_url: str = field(default_factory=lambda: _env("REDIS_URL"))
     as_url: str = field(default_factory=lambda: _env("AS_URL", "http://127.0.0.1:8051"))                 # 인가 서버
     capital_url: str = field(default_factory=lambda: _env("CAPITAL_URL", "http://127.0.0.1:8052"))       # 제휴사: 여유캐피탈(할부)

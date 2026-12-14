@@ -7,7 +7,7 @@
 
 ## 모델
 - 기본: 모의 추출형(`mock-extractive`) — 문장을 다듬지 않고 근거 문장을 그대로 쓴다(결정적)
-- 실제 연결: `GEMINI_API_KEY`(gemini-2.5-flash-lite → 재작성 2회째 flash) 또는 `OPENAI_API_KEY`
+- 실제 연결: `GEMINI_API_KEY`(gemini-3.5-flash-lite → 재작성 2회째 gemini-3.5-flash, `GEMINI_MODEL_*` 로 변경) 또는 `OPENAI_API_KEY`
 - LLM 이 하지 않는 일: 검증·점수(규칙), 숫자(Tool), 경보 여부(관계 그래프), 적정가(계산)
 
 ## 데이터
