@@ -17,8 +17,10 @@ from pathlib import Path
 
 import httpx
 import streamlit as st
+from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
+load_dotenv(ROOT / ".env")
 sys.path.insert(0, str(ROOT))
 sys.path.append(str(Path(__file__).resolve().parent))   # 뒤에 붙여야 ui/app.py 가 app 패키지를 가리지 않는다
 
@@ -86,9 +88,9 @@ def boot_api() -> str:
     time.sleep(1.0)
     env = dict(os.environ)
     try:
-        for key in ("GEMINI_API_KEY", "OPENAI_API_KEY", "REDIS_URL"):
-            if key not in env and st.secrets.get(key):
-                env[key] = str(st.secrets[key])
+        for key, val in st.secrets.items():
+            if key not in env and isinstance(val, (str, int, float, bool)) and str(val):
+                env[key] = str(val)
     except Exception:
         pass
     env["API_PORT"] = str(url.port)

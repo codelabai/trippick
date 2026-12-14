@@ -1,4 +1,4 @@
-"""LLM 계층 — 모의(기본)·Gemini·OpenAI. (Day003 LLM API, Day023 프롬프트, Day088 Spotlighting, Day089 라우팅)
+"""LLM 계층 — 모의(기본)·OpenAI(우선)·Gemini. (Day003 LLM API, Day023 프롬프트, Day088 Spotlighting, Day089 라우팅)
 
 에이전트는 LLM 에게 '사실'을 만들게 하지 않는다. 사실(감사 문서·안전 이력·경쟁가·제휴사 견적)은 Tool 이 가져오고
 LLM 은 근거가 붙은 문장을 고객 눈높이로 다듬기만 한다(rewrite). 다듬은 문장은 critic 이 다시 검사하고,
@@ -79,10 +79,10 @@ def guard_same_facts(src: str, new: str) -> bool:
 
 
 def make_llm():
-    if settings.gemini_key:
-        return RemoteLLM("gemini", settings.gemini_key)
     if settings.openai_key:
         return RemoteLLM("openai", settings.openai_key)
+    if settings.gemini_key:
+        return RemoteLLM("gemini", settings.gemini_key)
     return MockLLM()
 
 
@@ -93,7 +93,7 @@ def polish(lines: list[str], agent: str, run_id: str, customer_id: str, escalate
     """에이전트 이름으로 모델 등급을 고르고(라우팅), 호출·토큰·비용을 실행 트리와 원장에 남긴다."""
     tier = route(agent, escalate, run_id)
     text_in = "\n".join(lines)
-    with tracing.span(f"llm:{agent}", "llm", model=MODEL_NAMES[tier] if LLM.remote else LLM.name, tier=tier) as attrs:
+    with tracing.span(f"llm:{agent}", "llm", model=LLM._model(tier) if LLM.remote else LLM.name, tier=tier) as attrs:
         out = LLM.rewrite(lines, tier)
         tin, tout = tokens_of(text_in) + prompt_overhead, tokens_of("\n".join(out))
         attrs.update(tokens_in=tin, tokens_out=tout)
