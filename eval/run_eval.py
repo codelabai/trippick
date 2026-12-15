@@ -375,6 +375,22 @@ def authz_suite(verdicts: dict) -> dict:
         "장애 주입 step-up 없이 → 403": c.post("/ops/a2a/fault", json={"partner": "yeoyucapital", "mode": "none"}, headers=H("choi.ops")).status_code == 403,
         "감사 로그 step-up 없이 → 403": c.get("/audit", headers=H("park.qa")).status_code == 403,
     }
+    from app.security import aserver
+    u = aserver.USERS["kim.plan"]
+    app_tok = aserver.issue_token({"username": "kim.plan", **u}, aserver.APP_CLIENT, "openid report:read verdict:review")
+    cases["고객 앱 토큰으로 임직원 API → 401"] = c.get("/runs", headers={"Authorization": f"Bearer {app_tok}"}).status_code == 401
+    asc = TestClient(aserver.app)
+
+    def login(username: str, password: str, client_id: str) -> int:
+        return asc.post("/authorize", follow_redirects=False, data={
+            "response_type": "code", "client_id": client_id, "redirect_uri": aserver.REDIRECT, "code_challenge": "x" * 43,
+            "state": "s", "username": username, "password": password}).status_code
+    cases["임직원 계정을 고객 앱으로 로그인 → 403"] = login("kim.plan", aserver.settings.demo_password, aserver.APP_CLIENT) == 403
+    cases["고객 계정을 임직원 콘솔로 로그인 → 403"] = login("gaon", aserver.settings.demo_password, aserver.DESK_CLIENT) == 403
+    probe = "eval.lockout-probe"
+    codes = [login(probe, "wrong", aserver.DESK_CLIENT) for _ in range(aserver.settings.login_max_fails + 1)]
+    aserver.FAILS.pop(probe, None)
+    cases["반복 로그인 실패 → 잠금 429"] = codes[-1] == 429 and codes[0] == 401
     pub = {"run_id": "VD-X", "report_hash": "a" * 64}
     for name, (u, s, extra) in {"상담원 에이전트 위임 거부": ("lee.cs", " ".join(sorted(AGENT_SCOPES)), {}),
                                 "고객 발행 승인 토큰 거부": ("gaon", "commerce:publish", {"approval": pub}),

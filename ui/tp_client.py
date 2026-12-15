@@ -12,7 +12,12 @@ AS_URL = os.getenv("AS_URL", "http://127.0.0.1:8051")
 CAPITAL_URL = os.getenv("CAPITAL_URL", "http://127.0.0.1:8052")
 INSURANCE_URL = os.getenv("INSURANCE_URL", "http://127.0.0.1:8053")
 REDIRECT_URI = "http://localhost:8501/callback"
-CLIENT_ID = "trippick-web"
+# 로그인 창(클라이언트)이 둘이다 — 고객 앱·임직원 콘솔. 인가 서버가 역할과 창이 맞는지 확인한다(app/security/clients.py)
+APP_CLIENT, DESK_CLIENT = "trippick-app", "trippick-desk"
+ENTRY_CLIENT = {"app": APP_CLIENT, "desk": DESK_CLIENT}
+# 시연 모드: 켜면 로그인 화면에 시연 계정 목록(원클릭)이 보인다. 상용 구조를 보려면 DEMO_LOGIN=0
+DEMO = os.getenv("DEMO_LOGIN", "1") != "0"
+DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "demo1234")
 RESOURCE = os.getenv("RESOURCE_URI", "https://trippick.trippick.local/api")
 LOGIN_SCOPE = {"customer": "openid report:read verdict:request chat:ask deal:approve",
                "appraiser": "openid report:read verdict:review verdict:sign",
@@ -72,7 +77,7 @@ def signup(payload: dict) -> tuple[bool, str]:
     return False, str(detail)
 
 
-def oauth_login(username: str, password: str, scope: str) -> dict:
+def oauth_login(username: str, password: str, scope: str, client_id: str) -> dict:
     """인가 코드 + PKCE(S256) + state + nonce, id_token 서명·aud·nonce 검증. 단계를 기록해 화면에 보여 준다.
 
     데모 단순화: 운영에서는 브라우저가 인가 서버 로그인 페이지로 이동한다. Streamlit Cloud 는 외부 포트가 하나라 화면 서버가 사용자 에이전트를 겸한다.
@@ -85,49 +90,60 @@ def oauth_login(username: str, password: str, scope: str) -> dict:
     challenge = make_challenge(verifier)
     steps = [("PKCE", f"verifier → challenge(S256) {challenge[:14]}…")]
     r = httpx.post(f"{AS_URL}/authorize", follow_redirects=False, timeout=10, data={
-        "response_type": "code", "client_id": CLIENT_ID, "redirect_uri": REDIRECT_URI, "code_challenge": challenge,
+        "response_type": "code", "client_id": client_id, "redirect_uri": REDIRECT_URI, "code_challenge": challenge,
         "code_challenge_method": "S256", "state": state, "nonce": nonce, "scope": scope, "resource": RESOURCE,
         "username": username, "password": password})
     if r.status_code != 302:
         d = r.json().get("detail", {})
-        raise PermissionError(f"{d.get('error')}: {d.get('error_description')}" if isinstance(d, dict) else str(d))
+        raise PermissionError(d.get("error_description") or d.get("error") if isinstance(d, dict) else str(d))
     loc = httpx.URL(r.headers["location"])
     if loc.params.get("state") != state:
         raise PermissionError("state 불일치 — CSRF 가능성으로 중단")
     code = loc.params["code"]
     steps.append(("인가 코드", f"{code[:10]}… (1회용 · 60초)"))
     r = httpx.post(f"{AS_URL}/token", timeout=10, data={"grant_type": "authorization_code", "code": code, "redirect_uri": REDIRECT_URI,
-                                                        "client_id": CLIENT_ID, "code_verifier": verifier, "resource": RESOURCE})
+                                                        "client_id": client_id, "code_verifier": verifier, "resource": RESOURCE})
     if r.status_code != 200:
         raise PermissionError(f"토큰 교환 실패: {r.json().get('detail')}")
     data = r.json()
     access = pyjwt.decode(data["access_token"], options={"verify_signature": False})
     steps.append(("access_token", f"RS256 · aud={access['aud']} · role={access.get('role')}"))
     jwks = httpx.get(f"{AS_URL}/jwks.json", timeout=10).json()
-    idc = validate_id_token(data["id_token"], jwks, access["iss"], CLIENT_ID, nonce)
+    idc = validate_id_token(data["id_token"], jwks, access["iss"], client_id, nonce)
     steps.append(("id_token", f"서명·iss·aud·exp·nonce 검증 → {idc['name']}"))
     return {"token": data["access_token"], "steps": steps, "scope": data["scope"],
             "user": {"username": idc["sub"], "name": idc["name"], "role": access.get("role"), "customer_id": access.get("customer_id", ""),
                      "title": access.get("title", "")}}
 
 
-def do_login(username: str, role: str, extra: str = "", password: str = "demo1234") -> bool:
+def login(username: str, password: str, entry: str) -> bool:
+    """로그인: 그 창(고객 앱·임직원 콘솔)의 클라이언트로 scope 를 비워 인가받으면 인가 서버가 역할별 기본 로그인 scope 를 준다
+    (화면이 인가 서버 내부의 사용자 표를 읽지 않는다). 시연 계정 버튼도 이 경로를 그대로 탄다."""
+    if not username or not password:
+        st.error("아이디와 비밀번호를 입력하세요")
+        return False
     try:
-        res = oauth_login(username, password, (LOGIN_SCOPE[role] + " " + extra).strip())
-    except (PermissionError, httpx.HTTPError) as e:
+        res = oauth_login(username, password, "", ENTRY_CLIENT[entry])
+    except (PermissionError, httpx.HTTPError, KeyError) as e:
         st.error(f"로그인 실패 — {e}")
         return False
     ss.token, ss.user, ss.oauth = res["token"], res["user"], {"steps": res["steps"], "scope": res["scope"]}
-    ss.page = HOME[role]
+    ss.page = HOME[res["user"]["role"]]
     return True
 
 
-def step_up() -> None:
-    role, page = ss.user["role"], ss.page
-    if do_login(ss.user["username"], role, STEP_UP.get(role, "")):
-        ss.page, ss.need_stepup = page, False      # 권한만 올리고 보던 화면에 머문다
-        ss.flash = f"권한 상승 완료 — {STEP_UP.get(role)} 이(가) 담긴 새 토큰을 받았습니다(step-up)"
-        st.rerun()
+def step_up(password: str) -> bool:
+    """권한 상승(Day016): 비밀번호를 다시 입력받아 상승 scope 를 더한 토큰을 새로 받는다. 이 토큰은 10분만 유효하다."""
+    role = ss.user["role"]
+    try:
+        res = oauth_login(ss.user["username"], password, f"{LOGIN_SCOPE[role]} {STEP_UP.get(role, '')}".strip(), DESK_CLIENT)
+    except (PermissionError, httpx.HTTPError) as e:
+        st.error(f"권한 상승 실패 — {e}")
+        return False
+    ss.token, ss.user, ss.oauth = res["token"], res["user"], {"steps": res["steps"], "scope": res["scope"]}
+    ss.need_stepup = False                          # 권한만 올리고 보던 화면에 머문다
+    ss.flash = f"권한 상승 완료 — {STEP_UP.get(role)} 이(가) 담긴 새 토큰(10분 유효)을 받았습니다(step-up)"
+    return True
 
 
 def logout() -> None:

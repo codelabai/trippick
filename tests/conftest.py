@@ -29,6 +29,7 @@ from app.a2a import client as a2a_client
 from app.a2a.partners import APPS
 from app.mcp import servers
 from app.security import aserver
+from app.security.clients import client_for
 from app.security.pkce import make_challenge, make_verifier
 from app.security.tokens import inject_test_keys, use_as_client, verify
 
@@ -73,7 +74,7 @@ def clean():
 
 def mint(username: str, scope: str | None = None) -> str:
     u = aserver.USERS[username]
-    return aserver.issue_token({"username": username, **u}, aserver.CLIENT_ID, scope or SCOPES[u["role"]])
+    return aserver.issue_token({"username": username, **u}, client_for(u["role"]), scope or SCOPES[u["role"]])
 
 
 def service() -> str:
@@ -113,15 +114,16 @@ def as_client():
     return TestClient(aserver.app)
 
 
-def pkce_flow(as_client, username="kim.plan", scope=SCOPES["appraiser"], nonce="n-1", verifier=None, **over):
+def pkce_flow(as_client, username="kim.plan", scope=SCOPES["appraiser"], nonce="n-1", verifier=None, password=None, client_id=None, **over):
     v = verifier or make_verifier()
-    data = {"response_type": "code", "client_id": aserver.CLIENT_ID, "redirect_uri": REDIRECT, "state": "s",
+    client_id = client_id or client_for(aserver.USERS.get(username, {}).get("role", "customer"))
+    data = {"response_type": "code", "client_id": client_id, "redirect_uri": REDIRECT, "state": "s",
             "code_challenge": make_challenge(v), "code_challenge_method": "S256", "scope": scope,
-            "resource": aserver.RESOURCE, "username": username, "password": "demo1234", "nonce": nonce, **over}
+            "resource": aserver.RESOURCE, "username": username, "password": password or aserver.settings.demo_password, "nonce": nonce, **over}
     r = as_client.post("/authorize", data=data, follow_redirects=False)
     if r.status_code != 302:
         return v, r, None
     code = parse_qs(urlparse(r.headers["location"]).query)["code"][0]
     t = as_client.post("/token", data={"grant_type": "authorization_code", "code": code, "redirect_uri": REDIRECT,
-                                       "client_id": aserver.CLIENT_ID, "code_verifier": v, "resource": aserver.RESOURCE})
+                                       "client_id": client_id, "code_verifier": v, "resource": aserver.RESOURCE})
     return v, r, t

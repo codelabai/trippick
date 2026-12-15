@@ -39,11 +39,12 @@ SCOPES = {"customer": "openid report:read verdict:request chat:ask deal:approve"
 
 def who(username: str, scope: str | None = None):
     from app.security import aserver
+    from app.security.clients import client_for
     from app.security.tokens import verify
     if username == "svc":
         t = aserver.issue_token({"username": "svc:trippick-worker", "name": "판정 작업자", "role": "service"}, "trippick-worker", "ops:read run:create")
     else:
         u = aserver.USERS[username]
-        t = aserver.issue_token({"username": username, **u}, aserver.CLIENT_ID, scope or SCOPES[u["role"]])
+        t = aserver.issue_token({"username": username, **u}, client_for(u["role"]), scope or SCOPES[u["role"]])
     p, _ = verify(t)
     return p, t

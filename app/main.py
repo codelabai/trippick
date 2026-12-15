@@ -31,6 +31,7 @@ from pydantic import BaseModel, Field
 
 from .config import ROOT, settings
 from .domain import CLASS_LABEL, CLASS_RANK, ROLE_LABEL, Principal, appraiser_of, can_view_run, customers, listings, models
+from .security.clients import client_for
 from .security.ratelimit import TokenBucket
 from .security.tokens import TokenError, verify
 
@@ -128,7 +129,9 @@ def require(*scopes: str):
         if cred is None:
             raise oauth_challenge(TokenError("invalid_token", "Bearer 토큰이 필요합니다"), prm_url)
         try:
-            p, _ = verify(cred.credentials, set(scopes))
+            p, claims = verify(cred.credentials, set(scopes))
+            if p.role != "service" and claims.get("client_id") != client_for(p.role):   # 고객 앱 토큰으로 임직원 API 를 못 쓴다(그 반대도)
+                raise TokenError("invalid_token", "이 로그인 창용으로 발급된 토큰이 아닙니다(client 불일치)")
         except TokenError as e:
             raise oauth_challenge(e, prm_url) from e
         if not bucket.allow(p.username):
@@ -223,14 +226,14 @@ def public_signup(body: SignupIn):
     계정 원장은 인가 서버만 가지는 것이 원칙이지만, 이 시연은 두 프로세스가 같은 기준일 state 폴더를
     공유하므로 jsonl 원장 파일로 계정을 넘긴다(인가 서버는 authenticate 때마다 읽는다).
     """
-    from .security.aserver import USERS, hash_pw, signup_users
+    from .security.aserver import USERS, new_credential, signup_users
     with _SIGNUP_LOCK:
         taken = set(USERS) | set(signup_users())
         if body.username in taken:
             raise HTTPException(409, "이미 사용 중인 아이디입니다")
         seq = [int(u["customer_id"][1:]) for u in signup_users().values() if u.get("customer_id", "").startswith("C2")]
         cid = f"C{max(seq, default=200) + 1}"
-        user_rec = {"username": body.username, "name": body.name, "customer_id": cid, "pw_hash": hash_pw(body.password)}
+        user_rec = {"username": body.username, "name": body.name, "customer_id": cid, **new_credential(body.password)}
         profile = {"name": body.name, "username": body.username, "age": AGE_NUM.get(body.age_band, 30), "age_band": body.age_band,
                    "travel_years": 0, "travel_band": "3년 미만", "credit_band": "4~6등급",
                    "budget": body.budget, "travel_days": body.travel_days, "travelers": body.travelers,
@@ -673,7 +676,8 @@ def audit(c: Caller = Depends(require("audit:read"))):
     from .gateway.gateway import gateway
     rows = STORE.list()
     decisions = [{"run_id": r["run_id"], "vid": r["vid"], "customer_id": r["customer_id"], **e} for r in rows for e in r["log"]]
-    return {"decisions": decisions, "sharing": STORE.sharing(), "gateway": gateway().audit[-100:][::-1],
+    from .security.aserver import recent_audit   # 인가 서버가 남긴 로그인·권한 상승 기록
+    return {"auth": recent_audit(), "decisions": decisions, "sharing": STORE.sharing(), "gateway": gateway().audit[-100:][::-1],
             "security_events": gateway().security_events[::-1], "appraisers": {r["vid"]: appraiser_of(r["vid"]) for r in rows}}
 
 

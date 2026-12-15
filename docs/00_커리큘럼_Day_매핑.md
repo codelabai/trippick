@@ -8,8 +8,8 @@
 | Day | 배운 것 | trippick 에서 | 파일 |
 |---|---|---|---|
 | Day002~008 | FastAPI·의존성 주입·문제 상세(RFC 7807) | 리소스 API 30+ 경로(회원가입 포함), 403+WWW-Authenticate | `app/main.py` |
-| Day009~013 | OAuth 2.1·인가 코드·PKCE(S256)·OIDC | 인가 서버(:8051)·화면 서버 코드 교환·id_token 검증·동적 가입 계정 | `app/security/aserver.py` `ui/tp_client.py` |
-| Day014~018 | JWT RS256·scope·최소 권한 | 고객/검증 컨설턴트/감사/상담/운영 로그인 scope, audit:read·ops:admin step-up | `app/security/tokens.py` |
+| Day009~013 | OAuth 2.1·인가 코드·PKCE(S256)·OIDC·제한 | 인가 서버(:8051)·화면 서버 코드 교환·id_token 검증·동적 가입 계정 · 입구 분리(고객 앱·임직원 콘솔 클라이언트 2개, 다른 입구 계정·토큰 거부) · 연속 5회 실패 5분 잠금 · 계정별 솔트(가입 계정 포함) · 로그인 감사 | `app/security/aserver.py` `ui/tp_client.py` |
+| Day014~018 | JWT RS256·scope·최소 권한 | 고객/검증 컨설턴트/감사/상담/운영 로그인 scope, audit:read·ops:admin step-up(비밀번호 재입력 + 10분 토큰) | `app/security/tokens.py` |
 | Day019~022 | RFC 8693 토큰 교환·위임 | 고객→에이전트 OBO(컨설턴트 검증 scope 절대 상승 불가), 동의 클레임 | `app/security/aserver.py` |
 
 ## 지식·RAG (Day023~043)

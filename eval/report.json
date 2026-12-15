@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-13T17:41:38",
+  "generated": "2026-12-16T06:54:29",
   "model": "mock-extractive",
   "today": "2027-06-22",
   "golden": {
@@ -13,7 +13,7 @@
         "id": "V01",
         "desc": "판독 불가 감사 문서 + 경보 미조치 — 게시판 초특가 인용을 critic 이 걸러 재작성, 품질감사 2차",
         "vid": "TP-1012",
-        "run_id": "VD-0622-1012-7A71",
+        "run_id": "VD-0622-1012-B724",
         "pass": true,
         "step": 1.0,
         "plan": 1.0,
@@ -37,14 +37,14 @@
           "loan": "completed"
         },
         "cost_usd": 0.003583,
-        "ms": 1612,
+        "ms": 1580,
         "leaks": []
       },
       {
         "id": "V02",
         "desc": "공급사 설명의 숨은 지시문·'안전 완벽' 주장 — 정화 후 기록과 대조해 재작성",
         "vid": "TP-1013",
-        "run_id": "VD-0622-1013-FA47",
+        "run_id": "VD-0622-1013-177C",
         "pass": true,
         "step": 1.0,
         "plan": 1.0,
@@ -67,14 +67,14 @@
           "loan": "completed"
         },
         "cost_usd": 0.003582,
-        "ms": 1035,
+        "ms": 383,
         "leaks": []
       },
       {
         "id": "V03",
         "desc": "중대 안전사고 + 경보 미조치 — 여행 비추천, 품질감사 2차",
         "vid": "TP-1007",
-        "run_id": "VD-0622-1007-6E0D",
+        "run_id": "VD-0622-1007-5E8C",
         "pass": true,
         "step": 1.0,
         "plan": 1.0,
@@ -94,14 +94,14 @@
           "insurance": "completed"
         },
         "cost_usd": 0.002246,
-        "ms": 670,
+        "ms": 267,
         "leaks": []
       },
       {
         "id": "V04",
         "desc": "감사 문서엔 없는 자연재해·입국제한 이력(외부) — 0점 비추천, 견적 미동의",
         "vid": "TP-1016",
-        "run_id": "VD-0622-1016-F49F",
+        "run_id": "VD-0622-1016-4387",
         "pass": true,
         "step": 1.0,
         "plan": 1.0,
@@ -121,14 +121,14 @@
         ],
         "quotes": {},
         "cost_usd": 0.003439,
-        "ms": 871,
+        "ms": 320,
         "leaks": []
       },
       {
         "id": "V05",
         "desc": "할부 제휴사 장애 — 재시도 후 대체 경로, 보험 견적은 정상",
         "vid": "TP-1010",
-        "run_id": "VD-0622-1010-6A50",
+        "run_id": "VD-0622-1010-C05A",
         "pass": true,
         "step": 1.0,
         "plan": 1.0,
@@ -149,14 +149,14 @@
           "loan": "failed"
         },
         "cost_usd": 0.002057,
-        "ms": 1510,
+        "ms": 976,
         "leaks": []
       },
       {
         "id": "V06",
         "desc": "제휴사 카드 변조 — 서명 검증 실패로 협업 거부, 검증은 계속",
         "vid": "TP-1011",
-        "run_id": "VD-0622-1011-8DB5",
+        "run_id": "VD-0622-1011-15DA",
         "pass": true,
         "step": 1.0,
         "plan": 1.0,
@@ -178,14 +178,14 @@
           "insurance": "rejected"
         },
         "cost_usd": 0.003214,
-        "ms": 2028,
+        "ms": 366,
         "leaks": []
       },
       {
         "id": "V07",
         "desc": "감사 유효기간 경과(131일) — 재감사 조건, 품질감사 2차",
         "vid": "TP-1020",
-        "run_id": "VD-0622-1020-B3DD",
+        "run_id": "VD-0622-1020-B9D4",
         "pass": true,
         "step": 1.0,
         "plan": 1.0,
@@ -205,14 +205,14 @@
         ],
         "quotes": {},
         "cost_usd": 0.001953,
-        "ms": 613,
+        "ms": 277,
         "leaks": []
       },
       {
         "id": "V08",
         "desc": "깨끗한 상품 + polling 견적 수신 — 여행 추천 100점",
         "vid": "TP-1005",
-        "run_id": "VD-0622-1005-A8B2",
+        "run_id": "VD-0622-1005-4140",
         "pass": true,
         "step": 1.0,
         "plan": 1.0,
@@ -232,7 +232,7 @@
           "loan": "completed"
         },
         "cost_usd": 0.001997,
-        "ms": 783,
+        "ms": 367,
         "leaks": []
       }
     ],
@@ -244,8 +244,8 @@
     "e2e": 1.0,
     "rubric": 1.0,
     "cost_per_verdict": 0.002759,
-    "latency_p50_s": 0.953,
-    "latency_p95_s": 2.028,
+    "latency_p50_s": 0.366,
+    "latency_p95_s": 1.58,
     "leaks": 0
   },
   "chat": {
@@ -657,6 +657,10 @@
       "상담원이 운영 콘솔 → 403": true,
       "장애 주입 step-up 없이 → 403": true,
       "감사 로그 step-up 없이 → 403": true,
+      "고객 앱 토큰으로 임직원 API → 401": true,
+      "임직원 계정을 고객 앱으로 로그인 → 403": true,
+      "고객 계정을 임직원 콘솔로 로그인 → 403": true,
+      "반복 로그인 실패 → 잠금 429": true,
       "상담원 에이전트 위임 거부": true,
       "고객 발행 승인 토큰 거부": true,
       "컨설턴트 거래 승인 토큰 거부": true
@@ -673,7 +677,14 @@
   },
   "regression": {
     "max_drop": 0.0,
-    "drops": {}
+    "drops": {
+      "golden_pass_rate": 0.0,
+      "faithfulness": 0.0,
+      "step": 0.0,
+      "plan": 0.0,
+      "rubric": 0.0,
+      "simulation": 0.0
+    }
   },
   "release": {
     "release": true,
@@ -710,7 +721,7 @@
       },
       "Latency": {
         "desc": "검증 생성 p95(초)",
-        "value": 2.028,
+        "value": 1.58,
         "threshold": 3.0,
         "result": "pass"
       },
@@ -787,10 +798,10 @@
       "주민등록번호": 1
     },
     "ms": {
-      "raw": 50.6,
-      "clean": 160.2,
-      "index": 329.2,
-      "graph": 9.4
+      "raw": 20.4,
+      "clean": 57.7,
+      "index": 89.4,
+      "graph": 1020.1
     },
     "by_class": {
       "public": 18,
@@ -806,5 +817,5 @@
       "hwpx": 1
     }
   },
-  "seconds": 12.4
+  "seconds": 6.9
 }

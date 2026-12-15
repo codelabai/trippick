@@ -122,7 +122,10 @@ from tp_shell import flash, topbar  # noqa: E402
 def router() -> None:
     topbar()
     if not ss.token:
-        {"login": tp_public.login_page, "signup": tp_public.signup_page}.get(ss.page, tp_public.landing_page)()
+        if st.query_params.get("entry") == "desk":   # 임직원 출입 화면은 입구(주소)가 따로다
+            tp_public.desk_login()
+        else:
+            {"login": tp_public.login_page, "signup": tp_public.signup_page}.get(ss.page, tp_public.landing_page)()
         return
     with st.container(key="pg-app"):
         flash()

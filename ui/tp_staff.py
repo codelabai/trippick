@@ -9,7 +9,7 @@ import datetime as dt
 
 import streamlit as st
 
-from tp_client import api, get, ss, step_up
+from tp_client import DEMO, DEMO_PASSWORD, api, get, ss, step_up
 from tp_kit import (REF_RE, STATUS_TONE, avatar, card, checklist, empty_state, esc, graph_dot, hbars, html, icon, kdate, kpi, kpis, page_head, pill,
                     ref_table, report, stagebar, table, tcode, timeline, verdict_pill, waterfall)
 
@@ -186,8 +186,7 @@ def page_audit() -> None:
               <div><b class="text-night">{pill("403 insufficient_scope", "red")} 권한이 더 필요합니다</b>
               <p class="mt-1 text-[.82rem] text-sub">품질감사도 로그인 때는 감사 열람 권한을 받지 않습니다(최소 권한). 필요할 때만 권한을 올려 새 토큰을 받습니다.</p></div></div>
               <div class="tp-code-block">WWW-Authenticate: {esc(r.headers.get("www-authenticate", ""))}</div>''')
-            if st.button("권한 상승 요청 (audit:read)", key="stepup_audit", type="primary", icon=":material/key:"):
-                step_up()
+            stepup_form("audit:read", "audit")
         return
     a = r.json()
     html(card("결정 기록", table(["시각", "실행", "패키지", "단계", "동작", "누가", "메모"],
@@ -196,7 +195,19 @@ def page_audit() -> None:
     html(card("개인정보 제3자 제공 내역(전체)", table(["시각", "실행", "고객", "제휴사", "목적", "보낸 항목", "결과"], [
         [dt.datetime.fromtimestamp(x["ts"]).strftime("%m-%d %H:%M"), esc(x["run_id"]), esc(x["customer_id"]), esc(x["provider"]), esc(x["purpose"]),
          f"<span class='text-sub'>{esc(', '.join(x['fields']))}</span>", esc(x["status"])] for x in a["sharing"][:40]]), "user-shield"))
+    html(auth_table(a.get("auth", [])[:60]))
     html(audit_table(a["gateway"][:60]))
+
+
+AUTH_EVENT = {"login": ("로그인", "green"), "step_up": ("권한 상승", "violet"), "login_failed": ("실패", "amber"),
+              "login_locked": ("잠금 중 시도", "red"), "login_wrong_entry": ("다른 입구", "red")}
+
+
+def auth_table(rows: list[dict]) -> str:
+    """인가 서버가 남긴 로그인·권한 상승 기록(비밀번호·토큰은 남기지 않는다)."""
+    return card("로그인 · 권한 상승 기록", table(["시각", "아이디", "이벤트", "로그인 창", "내용"], [
+        [esc(x["ts"]), esc(x["user"]), pill(*AUTH_EVENT.get(x["event"], (x["event"], "gray"))), f"<code>{esc(x.get('client', ''))}</code>",
+         esc(x.get("scope", "")) + (pill("이번 실패로 잠김", "red") if x.get("locked") else "")] for x in rows]), "key")
 
 
 def audit_table(rows: list[dict]) -> str:
@@ -256,8 +267,16 @@ def stepup_box() -> None:
     if ss.need_stepup:
         html(f'<div class="rounded-xl bg-rose-soft px-4 py-2.5 text-[.84rem] text-rose">{icon("ban", "mr-1.5")}403 insufficient_scope — 장애 주입·전환은 '
              '로그인 때 받지 않은 ops:admin 권한이 필요합니다</div>')
-        if st.button("권한 상승 요청 (ops:admin)", key="stepup_btn", type="primary", icon=":material/key:"):
-            step_up()
+        stepup_form("ops:admin", "ops")
+
+
+def stepup_form(scope: str, key: str) -> None:
+    """권한 상승은 비밀번호를 다시 입력받는다(Day016) — 로그인해 둔 화면을 다른 사람이 쓰더라도 민감 권한은 받지 못하게."""
+    with st.form(f"stepup_{key}"):
+        pw = st.text_input(f"비밀번호 다시 입력 — {scope} 권한 상승(10분 유효)", type="password",
+                           placeholder=f"시연 모드 비밀번호 {DEMO_PASSWORD}" if DEMO else "")
+        if st.form_submit_button(f"권한 상승 ({scope})", type="primary", icon=":material/key:") and step_up(pw):
+            st.rerun()
 
 
 def ops_dashboard() -> None:
