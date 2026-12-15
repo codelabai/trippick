@@ -1,16 +1,19 @@
-"""실행 원장·검증서 보관함·예약·제3자 제공 내역·상담 티켓·피드백 저장소(SQLite). (Day014 저장소, Day060 내구성, Day085 피드백)
+"""실행 원장·검증서 보관함·예약·제3자 제공 내역·상담 티켓·피드백 저장소. (Day014 저장소, Day060 내구성, Day085 피드백)
 
-그래프 상태(중간 결과·대기 위치)는 LangGraph 체크포인터(checkpoints.sqlite)가, 사람이 보는 목록(검증 라인·검증서·예약)은
-이 원장(app.sqlite)이 맡는다. 둘 다 파일이라 서버가 재시작돼도 서명 대기 검증이 그대로 남는다.
+기본은 SQLite 파일(app.sqlite)이다. `DATABASE_URL`(또는 `TRIP_DATABASE_URL`)이 있으면 같은 인터페이스로 PostgreSQL(Neon 등)에 저장한다.
+그래프 상태(중간 결과·대기 위치)는 LangGraph 체크포인터가, 사람이 보는 목록(검증 라인·검증서·예약)은 이 원장이 맡는다.
+둘 다 서버가 재시작돼도 서명 대기 검증이 그대로 남는다.
 """
 from __future__ import annotations
 
 import json
+import logging
 import sqlite3
 import threading
 import time
 
 from ..config import settings
+from ..db import connect_postgres
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs (
@@ -43,23 +46,59 @@ STATUS_LABEL = {"running": "진단 중", "pending_appraiser": "컨설턴트 서�
                 "rejected": "반려", "failed": "실패"}
 
 
+def _json_value(value, default):
+    if value is None:
+        return default
+    if isinstance(value, str):
+        try:
+            return json.loads(value)
+        except json.JSONDecodeError:
+            return default
+    return value
+
+
 class Store:
-    def __init__(self, path=None):
-        self.path = path or settings.state_dir / "app.sqlite"
-        self.conn = sqlite3.connect(self.path, check_same_thread=False)
-        self.conn.row_factory = sqlite3.Row
+    """검증 실행·발행 검증서 원장. SQLite와 Postgres를 같은 메서드로 감싼 작은 어댑터다."""
+
+    def __init__(self, path=None, database_url: str | None = None):
+        self.database_url = settings.database_url if database_url is None else database_url
+        self.pg = bool(self.database_url)
+        self.backend = "postgres" if self.pg else "sqlite"
         self.lock = threading.Lock()
-        with self.lock:
-            self.conn.executescript(SCHEMA)
+        if self.pg:
+            self.path = None
+            self.conn = connect_postgres(self.database_url)
+        else:
+            self.path = path or settings.state_dir / "app.sqlite"
+            self.conn = sqlite3.connect(self.path, check_same_thread=False)
+            self.conn.row_factory = sqlite3.Row
+            with self.lock:
+                self.conn.executescript(SCHEMA)
+
+    def _q(self, q: str) -> str:
+        return q.replace("?", "%s") if self.pg else q
+
+    def _json_param(self, value):
+        if self.pg:
+            from psycopg.types.json import Jsonb
+            return Jsonb(value)
+        return json.dumps(value, ensure_ascii=False)
 
     def _exec(self, q: str, args=()) -> None:
         with self.lock:
-            self.conn.execute(q, args)
-            self.conn.commit()
+            try:
+                self.conn.execute(self._q(q), args)
+                self.conn.commit()
+            except Exception:
+                self.conn.rollback()
+                raise
 
-    def _all(self, q: str, args=()) -> list[sqlite3.Row]:
+    def _all(self, q: str, args=()) -> list:
         with self.lock:
-            return self.conn.execute(q, args).fetchall()
+            rows = self.conn.execute(self._q(q), args).fetchall()
+            if self.pg:
+                self.conn.commit()          # 읽기 트랜잭션을 오래 붙들지 않는다
+            return rows
 
     # ------------------------------------------------------------------ 실행 원장
     def create(self, run_id: str, customer_id: str, vid: str, appraiser: str, mode: str, requested_by: str) -> None:
@@ -70,8 +109,9 @@ class Store:
     def update(self, run_id: str, **fields) -> None:
         if not fields:
             return
+        fields = dict(fields)
         if "log" in fields:
-            fields["log"] = json.dumps(fields["log"], ensure_ascii=False)
+            fields["log"] = self._json_param(fields["log"])
         fields["updated_at"] = time.time()
         cols = ", ".join(f"{k}=?" for k in fields)
         self._exec(f"UPDATE runs SET {cols} WHERE run_id=?", (*fields.values(), run_id))
@@ -88,7 +128,7 @@ class Store:
     @staticmethod
     def _row(r) -> dict:
         d = dict(r)
-        d["log"] = json.loads(d.get("log") or "[]")
+        d["log"] = _json_value(d.get("log"), [])
         d["status_label"] = STATUS_LABEL.get(d["status"], d["status"])
         return d
 
@@ -105,56 +145,83 @@ class Store:
     # ------------------------------------------------------------------ 검증서 보관함(고객이 받는 것)
     def save_report(self, report_id: str, run_id: str, customer_id: str, vid: str, published_at: str, report: dict, signed_by: str,
                     audited_by: str = "") -> None:
-        self._exec("INSERT OR REPLACE INTO reports VALUES(?,?,?,?,?,?,?,?)",
-                   (report_id, run_id, customer_id, vid, published_at, json.dumps(report, ensure_ascii=False), signed_by, audited_by))
+        payload = self._json_param(report)
+        if self.pg:
+            sql = ("INSERT INTO reports(report_id, run_id, customer_id, vid, published_at, report, signed_by, audited_by) "
+                   "VALUES(?,?,?,?,?,?,?,?) ON CONFLICT (report_id) DO UPDATE SET "
+                   "run_id=EXCLUDED.run_id, customer_id=EXCLUDED.customer_id, vid=EXCLUDED.vid, published_at=EXCLUDED.published_at, "
+                   "report=EXCLUDED.report, signed_by=EXCLUDED.signed_by, audited_by=EXCLUDED.audited_by")
+        else:
+            sql = "INSERT OR REPLACE INTO reports VALUES(?,?,?,?,?,?,?,?)"
+        self._exec(sql, (report_id, run_id, customer_id, vid, published_at, payload, signed_by, audited_by))
 
     def reports(self, customer_id: str | None = None) -> list[dict]:
         q, args = ("SELECT * FROM reports WHERE customer_id=? ORDER BY published_at DESC", (customer_id,)) if customer_id else \
             ("SELECT * FROM reports ORDER BY published_at DESC", ())
-        return [dict(r) | {"report": json.loads(r["report"])} for r in self._all(q, args)]
+        return [dict(r) | {"report": _json_value(r["report"], {})} for r in self._all(q, args)]
 
     def report_for(self, run_id: str) -> dict | None:
         r = self._all("SELECT * FROM reports WHERE run_id=?", (run_id,))
-        return dict(r[0]) | {"report": json.loads(r[0]["report"])} if r else None
+        return dict(r[0]) | {"report": _json_value(r[0]["report"], {})} if r else None
 
     # ------------------------------------------------------------------ 예약
     def save_deal(self, run_id: str, customer_id: str, vid: str, status: str, detail: dict) -> None:
-        self._exec("INSERT OR REPLACE INTO deals VALUES(?,?,?,?,?,?)",
-                   (run_id, customer_id, vid, status, json.dumps(detail, ensure_ascii=False), time.time()))
+        payload = self._json_param(detail)
+        if self.pg:
+            sql = ("INSERT INTO deals(run_id, customer_id, vid, status, detail, ts) VALUES(?,?,?,?,?,?) "
+                   "ON CONFLICT (run_id) DO UPDATE SET customer_id=EXCLUDED.customer_id, vid=EXCLUDED.vid, "
+                   "status=EXCLUDED.status, detail=EXCLUDED.detail, ts=EXCLUDED.ts")
+        else:
+            sql = "INSERT OR REPLACE INTO deals VALUES(?,?,?,?,?,?)"
+        self._exec(sql, (run_id, customer_id, vid, status, payload, time.time()))
 
     def deals(self, customer_id: str | None = None) -> list[dict]:
         q, args = ("SELECT * FROM deals WHERE customer_id=? ORDER BY ts DESC", (customer_id,)) if customer_id else \
             ("SELECT * FROM deals ORDER BY ts DESC", ())
-        return [dict(r) | {"detail": json.loads(r["detail"])} for r in self._all(q, args)]
+        return [dict(r) | {"detail": _json_value(r["detail"], {})} for r in self._all(q, args)]
 
     # ------------------------------------------------------------------ 개인정보 제3자 제공 내역
     def add_sharing(self, run_id: str, customer_id: str, partner: str, provider: str, purpose: str, fields: list[str], status: str) -> None:
         self._exec("INSERT INTO sharing(run_id, customer_id, partner, provider, purpose, fields, status, ts) VALUES(?,?,?,?,?,?,?,?)",
-                   (run_id, customer_id, partner, provider, purpose, json.dumps(fields, ensure_ascii=False), status, time.time()))
+                   (run_id, customer_id, partner, provider, purpose, self._json_param(fields), status, time.time()))
 
     def sharing(self, customer_id: str | None = None) -> list[dict]:
         q, args = ("SELECT * FROM sharing WHERE customer_id=? ORDER BY ts DESC", (customer_id,)) if customer_id else \
             ("SELECT * FROM sharing ORDER BY ts DESC", ())
-        return [dict(r) | {"fields": json.loads(r["fields"])} for r in self._all(q, args)]
+        return [dict(r) | {"fields": _json_value(r["fields"], [])} for r in self._all(q, args)]
 
     # ------------------------------------------------------------------ 상담 연결 티켓
     def add_ticket(self, customer_id: str, topic: str, transcript: list[dict]) -> int:
+        payload = self._json_param(transcript)
+        if self.pg:
+            with self.lock:
+                try:
+                    row = self.conn.execute(
+                        "INSERT INTO tickets(customer_id, topic, transcript, status, memo, handled_by, ts) "
+                        "VALUES(%s,%s,%s,%s,%s,%s,%s) RETURNING id",
+                        (customer_id, topic, payload, "open", "", "", time.time())).fetchone()
+                    self.conn.commit()
+                    return int(row["id"])
+                except Exception:
+                    self.conn.rollback()
+                    raise
         with self.lock:
             cur = self.conn.execute("INSERT INTO tickets(customer_id, topic, transcript, status, memo, handled_by, ts) VALUES(?,?,?,?,?,?,?)",
-                                    (customer_id, topic, json.dumps(transcript, ensure_ascii=False), "open", "", "", time.time()))
+                                    (customer_id, topic, payload, "open", "", "", time.time()))
             self.conn.commit()
             return cur.lastrowid
 
     def tickets(self, status: str | None = None) -> list[dict]:
         q, args = ("SELECT * FROM tickets WHERE status=? ORDER BY ts DESC", (status,)) if status else ("SELECT * FROM tickets ORDER BY ts DESC", ())
-        return [dict(r) | {"transcript": json.loads(r["transcript"])} for r in self._all(q, args)]
+        return [dict(r) | {"transcript": _json_value(r["transcript"], [])} for r in self._all(q, args)]
 
     def close_ticket(self, tid: int, memo: str, by: str) -> None:
         self._exec("UPDATE tickets SET status='closed', memo=?, handled_by=? WHERE id=?", (memo[:300], by, tid))
 
     # ------------------------------------------------------------------ 피드백 (Day085)
     def add_feedback(self, run_id: str, customer_id: str, user: str, kind: str, score: float, comment: str = "") -> None:
-        self._exec("INSERT INTO feedback(run_id, customer_id, user, kind, score, comment, ts) VALUES(?,?,?,?,?,?,?)",
+        user_col = '"user"' if self.pg else "user"
+        self._exec(f"INSERT INTO feedback(run_id, customer_id, {user_col}, kind, score, comment, ts) VALUES(?,?,?,?,?,?,?)",
                    (run_id, customer_id, user, kind, score, comment[:300], time.time()))
 
     def feedback(self) -> list[dict]:
@@ -172,4 +239,25 @@ class Store:
         return r[0]["run_id"] if r else None
 
     def mark_job(self, key: str, run_id: str) -> None:
-        self._exec("INSERT OR REPLACE INTO jobs VALUES(?,?,?)", (key, run_id, time.time()))
+        if self.pg:
+            self._exec("INSERT INTO jobs(job_key, run_id, ts) VALUES(?,?,?) ON CONFLICT (job_key) DO UPDATE SET "
+                       "run_id=EXCLUDED.run_id, ts=EXCLUDED.ts", (key, run_id, time.time()))
+        else:
+            self._exec("INSERT OR REPLACE INTO jobs VALUES(?,?,?)", (key, run_id, time.time()))
+
+
+def make_store(database_url: str | None = None, path=None) -> Store:
+    """DATABASE_URL/TRIP_DATABASE_URL이 있으면 PostgreSQL을 시도하고, 없거나 첫 연결·스키마 준비가 실패하면 SQLite로 대체한다.
+
+    원장이 중간에 조용히 바뀌는 일은 없다 — 한번 Postgres로 뜬 프로세스의 쓰기 오류는 그대로 실패한다.
+    대체는 '기동 시 연결 불가'에만 적용하고 `/health`·운영 콘솔에 현재 backend를 표시한다.
+    """
+    url = settings.database_url if database_url is None else database_url
+    if url:
+        try:
+            st = Store(path=path, database_url=url)
+            logging.getLogger(__name__).info("실행 원장: PostgreSQL")
+            return st
+        except Exception as e:
+            logging.getLogger(__name__).warning("PostgreSQL 연결 실패 — SQLite 파일 원장으로 대체합니다: %s", type(e).__name__)
+    return Store(path=path, database_url="")

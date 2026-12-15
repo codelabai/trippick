@@ -1,8 +1,8 @@
 """검증 워크플로우 — 병렬 진단·규칙 검증·critic 재작성·HITL 3종·발행·예약 saga·내구성. (Day056~063, Day102~106)"""
+import json
 import sqlite3
 
 import pytest
-from langgraph.checkpoint.sqlite import SqliteSaver
 
 from app.agents import runner
 from app.agents import verdict as vf
@@ -133,7 +133,7 @@ def test_durable_resume_after_restart(who):
     v = start(who, "C103", "TP-1011", [])
     old = runner.GRAPH
     try:
-        runner.GRAPH = vf.build(SqliteSaver(sqlite3.connect(runner.CHECKPOINT_DB, check_same_thread=False)))   # 서버 재시작을 흉내
+        runner.GRAPH = vf.build(runner._make_checkpointer())   # 서버 재시작을 흉내 — 현재 backend(SQLite/Postgres)를 그대로 다시 연다
         assert runner.pending(v["run_id"])["stage"] == "appraiser"
         v = decide(who, v["run_id"], "hong.plan")
         assert v["status"] == "published"
@@ -143,6 +143,21 @@ def test_durable_resume_after_restart(who):
 
 def test_tokens_never_stored_in_checkpoint(who):
     v = start(who, "C101", "TP-1005", ["loan"])
-    raw = sqlite3.connect(runner.CHECKPOINT_DB).execute("select checkpoint from checkpoints").fetchall()
-    blob = b"".join(r[0] for r in raw if r[0])
+    if type(runner.GRAPH.checkpointer).__name__ == "PostgresSaver":
+        import psycopg
+        from app.config import settings
+        conn = psycopg.connect(settings.database_url, autocommit=True, connect_timeout=5)
+        try:
+            raw = conn.execute("select checkpoint from checkpoints").fetchall()
+        finally:
+            conn.close()
+    else:
+        raw = sqlite3.connect(runner.CHECKPOINT_DB).execute("select checkpoint from checkpoints").fetchall()
+    parts = []
+    for r in raw:
+        x = r[0]
+        if not x:
+            continue
+        parts.append(bytes(x) if isinstance(x, (bytes, memoryview)) else json.dumps(x, ensure_ascii=False, default=str).encode())
+    blob = b"".join(parts)
     assert b"eyJ" not in blob and v["run_id"] not in vf.AGENT_TOKENS

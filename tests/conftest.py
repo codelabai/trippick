@@ -4,6 +4,12 @@ import os
 # load_dotenv 는 이미 있는 환경 변수를 덮지 않으므로, app 을 import 하기 전에 빈 값으로 고정한다.
 for _k in ("OPENAI_API_KEY", "GEMINI_API_KEY"):
     os.environ[_k] = ""
+# 테스트가 개발자의 실제 Neon/Upstash/Neo4j를 쓰거나 바꾸지 않게 기본적으로 끊는다.
+# 전체 앱을 실제 DB 모드로 검증할 때만 TRIP_TEST_USE_ENV_DB=1 을 함께 준다.
+if os.environ.get("TRIP_TEST_USE_ENV_DB") != "1":
+    for _k in ("TRIP_DATABASE_URL", "NEON_DATABASE_URL", "DATABASE_URL", "UPSTASH_REDIS_URL", "REDIS_URL",
+               "NEO4J_URI", "NEO4J_USERNAME", "NEO4J_USER", "NEO4J_PASSWORD", "NEO4J_DATABASE"):
+        os.environ[_k] = ""
 import shutil
 import tempfile
 

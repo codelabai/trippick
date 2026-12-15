@@ -153,6 +153,15 @@ def run(graph: KnowledgeGraph, cypher: str, params: dict | None = None, role: st
     if not m:
         res.error = "지원하지 않는 Cypher 형태입니다 (MATCH … RETURN … LIMIT n)"
         return res
+    neo = getattr(graph, "neo4j", None)
+    if neo:
+        try:
+            res.rows, res.evidence, res.paths, _ = neo.execute(cypher, params, role, res.columns)
+            return res
+        except Exception as e:
+            neo.error = type(e).__name__       # 파생 읽기 모델이므로 아래 인메모리 실행기로 계속 답한다
+            if hasattr(graph, "graph_backend"):
+                graph.graph_backend |= {"backend": "memory", "degraded": True, "error": neo.error}
     try:
         steps = _parse_pattern(m.group("pattern"), params)
     except (ValueError, KeyError) as e:

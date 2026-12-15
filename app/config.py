@@ -33,7 +33,13 @@ class Settings:
     gemini_model_small: str = field(default_factory=lambda: _env("GEMINI_MODEL_SMALL", "gemini-3.5-flash-lite"))
     gemini_model_medium: str = field(default_factory=lambda: _env("GEMINI_MODEL_MEDIUM", "gemini-3.5-flash"))
     gemini_model_large: str = field(default_factory=lambda: _env("GEMINI_MODEL_LARGE", "gemini-pro-latest"))
-    redis_url: str = field(default_factory=lambda: _env("REDIS_URL"))
+    redis_url: str = field(default_factory=lambda: _env("UPSTASH_REDIS_URL") or _env("REDIS_URL"))       # 챗 시맨틱 캐시·대화 맥락
+    database_url: str = field(default_factory=lambda: _env("TRIP_DATABASE_URL") or _env("NEON_DATABASE_URL") or _env("DATABASE_URL"))
+    neo4j_uri: str = field(default_factory=lambda: _env("NEO4J_URI"))
+    neo4j_user: str = field(default_factory=lambda: _env("NEO4J_USERNAME") or _env("NEO4J_USER") or "neo4j")
+    neo4j_password: str = field(default_factory=lambda: _env("NEO4J_PASSWORD"))
+    neo4j_database: str = field(default_factory=lambda: _env("NEO4J_DATABASE", "neo4j"))
+    neo4j_scope: str = field(default_factory=lambda: _env("NEO4J_SCOPE", "trippick"))
     as_url: str = field(default_factory=lambda: _env("AS_URL", "http://127.0.0.1:8051"))                 # 인가 서버
     capital_url: str = field(default_factory=lambda: _env("CAPITAL_URL", "http://127.0.0.1:8052"))       # 제휴사: 여유캐피탈(할부)
     insurance_url: str = field(default_factory=lambda: _env("INSURANCE_URL", "http://127.0.0.1:8053"))   # 제휴사: 안심여행보험(보험료)

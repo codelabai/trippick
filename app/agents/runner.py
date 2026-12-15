@@ -7,12 +7,14 @@
     · 품질감사: 품질감사(audit:approve)만
     · 예약: 검증서를 받은 고객 본인(deal:approve)만, 검증 유효기간(7일) 안에서만
   최종 서명 순간에만 발행 승인 토큰을, 고객이 예약에 동의한 순간에만 거래 승인 토큰을 받아 다음 노드에 넘긴다
-- 체크포인터: SqliteSaver(파일). 서버가 재시작돼도 서명 대기·고객 결정 대기 검증이 그대로 남는다
+- 체크포인터: DATABASE_URL/TRIP_DATABASE_URL이 있으면 PostgresSaver(같은 PostgreSQL), 없거나 준비 실패면 SqliteSaver(파일).
+  서버가 재시작돼도 서명 대기·고객 결정 대기 검증이 그대로 남는다
 """
 from __future__ import annotations
 
 import concurrent.futures
 import datetime as dt
+import logging
 import sqlite3
 import time
 import uuid
@@ -21,18 +23,37 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 
 from ..config import settings
+from ..db import normalize_database_url
 from ..domain import Principal, appraiser_of, can_sign, can_view_run, customers, listings
 from ..ops import tracing
 from ..ops.ledger import LEDGER
 from ..security.aserver import AGENT_SCOPES
 from ..security.tokens import exchange
 from . import verdict as vf
-from .store import Store
+from .store import make_store
 
-STORE = Store()
+STORE = make_store()
 CHECKPOINT_DB = settings.state_dir / "checkpoints.sqlite"
-_conn = sqlite3.connect(CHECKPOINT_DB, check_same_thread=False)
-GRAPH = vf.build(SqliteSaver(_conn))
+
+
+def _make_checkpointer():
+    """DATABASE_URL/TRIP_DATABASE_URL이 있으면 PostgresSaver(같은 PostgreSQL), 없거나 실패하면 SqliteSaver(파일)."""
+    if settings.database_url:
+        try:
+            import psycopg
+            from langgraph.checkpoint.postgres import PostgresSaver
+            conn = psycopg.connect(normalize_database_url(settings.database_url), autocommit=True, connect_timeout=5)
+            saver = PostgresSaver(conn)
+            saver.setup()
+            logging.getLogger(__name__).info("LangGraph 체크포인터: PostgreSQL")
+            return saver
+        except Exception as e:
+            logging.getLogger(__name__).warning("PostgreSQL 체크포인터 준비 실패 — SQLite 파일로 대체합니다: %s", type(e).__name__)
+    conn = sqlite3.connect(CHECKPOINT_DB, check_same_thread=False)
+    return SqliteSaver(conn)
+
+
+GRAPH = vf.build(_make_checkpointer())
 
 
 class RunError(Exception):

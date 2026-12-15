@@ -149,6 +149,25 @@ def _customer(c: Caller) -> str:
 
 
 # ---------------------------------------------------------------- 공개
+def _persistence() -> dict:
+    """실제로 선택된 저장소 백엔드(설정값이 아니라 기동 연결 결과)를 보여 준다. 비밀번호는 넣지 않는다."""
+    from .agents.runner import GRAPH, STORE
+    from .cache import cache_backend
+    from .db import backend_info
+    from .mcp.commerce_store import commerce_store
+    graph_backend = {"backend": "memory", "configured": False}
+    try:
+        from .lake.runtime import lake
+        graph_backend = getattr(lake().graph, "graph_backend", graph_backend)
+    except Exception as e:
+        graph_backend |= {"degraded": True, "error": type(e).__name__}
+    pg = backend_info()
+    pg.pop("backend", None)        # backend_info()는 설정 기준이라 실제 선택 결과는 아래 개별 값이 맡는다
+    pg |= {"configured": bool(settings.database_url), "ledger": STORE.backend, "checkpoint": type(GRAPH.checkpointer).__name__,
+           "commerce": commerce_store().backend}
+    return {"postgres": pg, "cache": cache_backend().info(), "graph": graph_backend}
+
+
 @app.get("/health")
 def health():
     from .agents.llm import LLM
@@ -158,7 +177,7 @@ def health():
     except Exception:
         build = ""
     return {"status": "ok" if state.ready else "starting", "build": build, "model": LLM.name, "today": settings.today.isoformat(),
-            "boot_ms": state.boot_ms, "worker": "on" if settings.worker_on else "off"}
+            "boot_ms": state.boot_ms, "worker": "on" if settings.worker_on else "off", "persistence": _persistence()}
 
 
 @app.get(PRM_PATH)
@@ -502,6 +521,7 @@ def ops_overview(c: Caller = Depends(require("ops:read"))):
                           "failures": sum(1 for x in CALLS if x["partner"] == pid and x["status"] != "completed")} for pid, b in BREAKERS.items()},
             "commerce": {"published": len(cs["published"]), "contracts": len(cs["contracts"]), "refunds": len(cs["refunds"])},
             "feedback": STORE.feedback_summary(), "tickets": sum(1 for t in STORE.tickets() if t["status"] == "open"),
+            "persistence": _persistence(),
             "last_jobs": state.last_jobs, "jobs": state.jobs_result, "worker": "on" if settings.worker_on else "off", "recent": _names(rows[:12])}
 
 

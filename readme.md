@@ -120,18 +120,19 @@ Streamlit 으로 배포하지만, 기본 위젯 나열이 아니라 **Tailwind C
 
 | 층 | 기술 | 어디에 |
 |---|---|---|
-| LLM 오케스트레이션 | LangGraph 1.2.25 (Send 없는 순차 병렬 fan-out·interrupt/Command HITL·SqliteSaver 체크포인트) | `app/agents/` |
+| LLM 오케스트레이션 | LangGraph 1.2.25 (Send 없는 순차 병렬 fan-out·interrupt/Command HITL·SqliteSaver/선택형 PostgresSaver 체크포인트) | `app/agents/` |
 | 도구 표준 | MCP 2.3.0 — 서버 7종(knowledge·inventory·history·pricing·policy·customer·commerce) | `app/mcp/` |
 | 단일 관문 | 자체 Gateway — 인증·scope·지점 관계·승인 토큰·한도·출력 정화·Attestation | `app/gateway/` |
 | 기업간 협업 | A2A 1.0 — 서명된 Agent Card(ES256)·버전 협상·SSE/폴링/웹훅·서킷 브레이커 | `app/a2a/` |
 | 인증 | OAuth 2.1 인가 코드 + PKCE(S256) + OIDC · RS256 JWT · RFC 8693 토큰 교환(OBO) · step-up | `app/security/` |
 | 검색 | BM25 + 해시 임베딩 하이브리드 RRF · 등급 사전 필터 · 관계 그래프(Text2Cypher) | `app/lake/` `app/graph/` |
+| 데이터 저장소(선택) | Neon PostgreSQL(원장·체크포인트) · Upstash Redis(챗 캐시/대화 상태) · Neo4j AuraDB(관계 그래프) — 미설정·기동 실패 시 SQLite/JSONL·메모리로 자동 대체 | `app/db.py` `app/cache.py` `app/graph/neo4j_store.py` |
 | 서버 | FastAPI 0.166.0 + uvicorn 0.56.0 · SSE 진행 | `app/main.py` |
 | 화면 | Streamlit 1.68.0 + Tailwind CSS 3.4.17(미리 컴파일, Cloud 에 Node 불필요) + theme.css · Graphviz 흐름도 · Pretendard·Font Awesome 6.5 · Unsplash 사진 | `ui/` |
 | 평가 | 골든셋 25 · Ragas 4지표 · 시뮬레이션 168 · Fleiss κ · judge 편향 보정 · OWASP · Release Gate | `eval/` |
 | 관측 | 실행 트리(노드·Tool·LLM·A2A 스팬)·OTel GenAI 의미 규칙·비용 원장 | `app/ops/` |
 
-모두 API 키 없이 모의 모드로 실행됩니다. `OPENAI_API_KEY`(우선)/`GEMINI_API_KEY`가 있으면 실제 모델로 다듬습니다(사실·숫자는 언제나 Tool 결과).
+모두 API 키와 클라우드 DB 없이 모의·로컬 파일 모드로 실행됩니다. `OPENAI_API_KEY`(우선)/`GEMINI_API_KEY`가 있으면 실제 모델로 다듬고(사실·숫자는 언제나 Tool 결과), `DATABASE_URL`·`REDIS_URL`·`NEO4J_URI`를 넣으면 해당 저장소만 실제 서비스로 바뀝니다. 실제 선택된 백엔드는 `/health`와 운영 콘솔에 표시됩니다.
 
 ---
 
@@ -150,7 +151,7 @@ Streamlit 으로 배포하지만, 기본 위젯 나열이 아니라 **Tailwind C
         │                                                                            │ 실패≤2
         ▼                                                                            ▼
    interrupt: 컨설턴트 서명 ──(2차 필요 시)──> interrupt: 품질감사 ──> publish ──> interrupt: 고객 결정 ──> 예약 saga
-        └────────── SqliteSaver 체크포인트 — 재시작해도 대기 지점부터 이어짐 ──────────┘
+        └────── SqliteSaver/PostgresSaver 체크포인트 — 재시작해도 대기 지점부터 이어짐 ──────┘
 ```
 
 ### 검증 1건의 흐름 — 문가온 × TP-1012
@@ -160,6 +161,12 @@ Streamlit 으로 배포하지만, 기본 위젯 나열이 아니라 **Tailwind C
 4. writer 가 근거 번호 붙은 검증서 작성 → critic 검사 → "게시판 초특가 인용" 검출 → writer 재작성 → 통과
 5. **interrupt**: 수원 지점 검증 컨설턴트 김모란이 근거를 보고 서명 → 판독 불가가 있어 품질감사 2차 → 박미금 확인 → 발행(검증서 해시가 묶인 60초 토큰)
 6. 고객에게 탑승권 검증서 도착 → 예약 동의 → 금액·상품·검증서가 묶인 결제 승인 토큰 → 좌석 잡아 두기 → 예약금 결제 → 예약 확정서
+
+### 선택형 데이터 백엔드 — 없으면 무설치 데모, 있으면 실제 DB
+- **PostgreSQL(Neon)**: 검증 실행·검증서·예약·상담·피드백·commerce(발행/좌석/결제/계약/환불) 원장과 LangGraph 체크포인트. 자연키·유니크 제약으로 결제/발행 재시도를 멱등 처리하고, 파일 원장 이관 도구(`python -m app.migrate_postgres`)를 제공합니다
+- **Redis(Upstash)**: 고객 문의 챗의 시맨틱 캐시와 멀티턴 맥락. TLS `rediss://`를 쓰고, 캐시 저장은 LLM 다듬기 뒤에 직렬화합니다
+- **Neo4j(AuraDB)**: 패키지↔상품↔여행 경보↔공급사 그래프를 scope 단위로 다시 쓰고 Text2Cypher를 실제 Cypher로 실행합니다. 근거 청크 등급은 관계 속성으로 함께 검사해 인메모리 실행기와 권한 규칙을 맞춥니다
+- 세 저장소는 독립적으로 켜집니다. 값이 없거나 기동 연결이 실패하면 기존 SQLite/JSONL·메모리·인메모리 그래프로 계속 동작하고, 운영 콘솔이 실제 backend(SQLite/PostgresSaver/redis/memory/neo4j)를 보여 줍니다
 
 ---
 
@@ -230,7 +237,7 @@ Streamlit 의 HTML 은 한 번 쓰인 블록 안에서만 완결되고, 버튼·
 | A2A 는 별도 서버 2개 | 회사 경계·장애 격리가 진짜 | 인프라 복잡도 증가 |
 | 발행 토큰 60초 + 해시 바인딩 | 서명 뒤 변조 불가 | 오탈자 수정도 재서명 필요 |
 | 모의 LLM (추출형) | 키 없이 결정적 테스트 | 문장 품질 상한 낮음 · Ragas 점수 부풀려짐 |
-| SqliteSaver 체크포인트 | 파일 하나로 내구성 | 다중 인스턴스는 Postgres 필요 |
+| SqliteSaver 기본 + 선택형 PostgresSaver | 파일 하나로 무설치 내구성 · Neon 설정 시 다중 인스턴스 체크포인트 | 기존 SQLite 체크포인트는 Postgres로 자동 이관하지 않음 |
 | Streamlit + Tailwind(미리 컴파일) 디자인 시스템 | 배포 단순 · 상용 플랫폼급 반응형 화면 · Cloud 에 Node 불필요 | 클래스 변경 시 `npm run build:css` 재빌드 · 중첩 레이아웃 우회 비용 |
 | 회원가입은 가상 페르소나 | 개인정보 수집 없이 온보딩 시연 | 실제 인증·본인 확인은 범위 밖 |
 
@@ -239,9 +246,11 @@ Streamlit 의 HTML 은 한 번 쓰인 블록 안에서만 완결되고, 버튼·
 ## 9. 테스트 방법과 결과
 
 ```
-python -m pytest -q          # 62개 — Lake·그래프·Gateway·A2A·워크플로우·saga·챗·OAuth·API·평가
+python -m pytest -q          # 79개 수집 — Lake·그래프·Gateway·A2A·워크플로우·saga·챗·OAuth·API·평가·DB 백엔드
 python -m eval.run_eval      # 골든 검증 8 + 골든 챗 17 + Ragas + 시뮬레이션 168 + 보안 + Release Gate
 ```
+
+pytest 실측: pgserver+fakeredis가 설치된 이 PC에서 파일 모드 **77 passed · 2 skipped (31.18초)**, 임시 PostgreSQL을 지정한 전체 Postgres 모드 **77 passed · 2 skipped (27.11초)**. 모의 LLM 평가도 파일 모드와 PostgreSQL 모드에서 각각 골든 25/25 · Release Gate 8/8 pass였습니다. pgserver·fakeredis가 없는 기본 설치에서는 73 passed · 6 skipped가 예상됩니다. 실제 Neon·Upstash·Neo4j AuraDB 연결은 아직 미검증입니다.
 
 ### 평가 결과 (실측)
 | 골든 검증 | 시나리오 | 결과 |
@@ -316,6 +325,7 @@ streamlit run ui/app.py                               # http://localhost:8501
 화면을 열면 인가 서버(:8051)·제휴사 2곳(:8052/8053)·API(:8050)가 자식 프로세스로 함께 뜹니다(코드 해시가 같으면 재사용) — Streamlit Cloud 배포도 같은 방식입니다.
 Windows 는 `run.bat` 하나로 됩니다. 기동하면 검증 작업자가 밤사이 접수된 요청을 자동 처리해 서명 대기 상태로 시작합니다.
 같은 날 처음부터 다시 시연하려면 서버를 끄고 `data/state/<날짜>` 폴더를 지우세요. 실제 LLM 연결은 `OPENAI_API_KEY`(우선)/`GEMINI_API_KEY` 환경 변수로.
+선택형 DB 연결은 `.env.example` 6절을 복사해 채우면 됩니다 — Neon `DATABASE_URL`, Upstash `REDIS_URL`, Neo4j `NEO4J_URI`·`NEO4J_USER`·`NEO4J_PASSWORD`. 비워 두면 자동으로 SQLite/JSONL·메모리 데모입니다.
 화면 클래스(ui/*.py)를 바꿨다면 `npm install` 후 `npm run build:css` 로 `ui/tailwind.css` 를 다시 만들어 커밋합니다(실행만 할 때는 Node 불필요).
 
 ---
@@ -328,9 +338,10 @@ trippick/
 │  ├─ agents/        verdict.py(검증 워크플로우) runner.py(HITL·큐) store.py llm.py
 │  ├─ a2a/           client.py(서명 검증·최소 전송·서킷) partners.py(여유캐피탈·안심여행보험) card.py delivery.py
 │  ├─ gateway/       gateway.py registry.py security.py approve.py approved_servers.json
-│  ├─ graph/         store.py extractor.py cypher.py
+│  ├─ graph/         store.py extractor.py cypher.py neo4j_store.py(선택형 AuraDB 동기화·Cypher 실행)
 │  ├─ lake/          lake.py(3층 파이프라인) parsers.py(xlsx·scan OCR·html·md·pptx·hwpx) chunking.py index.py
-│  ├─ mcp/           servers.py(7종) client.py
+│  ├─ mcp/           servers.py(7종) client.py commerce_store.py(JSONL/PostgreSQL 원장)
+│  ├─ db.py          PostgreSQL 스키마 마이그레이션  cache.py Redis/메모리 캐시  migrate_postgres.py 파일 원장 이관
 │  ├─ ops/           tracing.py(실행 트리+OTel) ledger.py(FinOps)
 │  ├─ security/      aserver.py(OAuth+OIDC+토큰 교환+동적 가입 계정) tokens.py oidc.py
 │  ├─ chat/service.py  main.py(회원가입 API 포함)  domain.py  config.py  buildsig.py
@@ -338,7 +349,7 @@ trippick/
 │                    tp_staff.py(검증 라인 콘솔) tp_kit.py(탑승권 검증서·게이지·콘솔 부품) tp_client.py(OAuth·세션)
 │                    theme.css + tailwind.css(npm run build:css) assets/(로고·파비콘 — make_brand.py)
 ├─ eval/             run_eval.py golden_verdict.jsonl(8) golden_chat.jsonl(17) harness.py ragas_lite.py calibration.json baseline.json report.md
-├─ tests/            62개 (lake·graph·gateway·a2a·agents·chat·oauth·api·eval)
+├─ tests/            79개 수집 (lake·graph·gateway·a2a·agents·chat·oauth·api·eval·db_backends)
 ├─ data/             make_data.py(기준일 상대 생성기) raw/ 26문서 manifest.json approved_partners.json
 ├─ docs/             00~06 문서 · governance/(ADR·위협 모델·런북·모델 카드 + 자동 생성 4종) · images/(화면)
 └─ index.html        포트폴리오 페이지(GitHub Pages)
@@ -349,6 +360,7 @@ trippick/
 ## 15. 한계와 개선 계획
 
 - **모의 모드 점수**: Ragas faithfulness 는 추출형 모의 모델이 원문을 그대로 옮겨 높게 나옵니다. 실제 LLM 연결 후 다시 측정해야 합니다
+- **클라우드 DB 실연결**: PostgreSQL은 pgserver 임시 DB, Redis는 fakeredis로 왕복했지만 실제 Neon·Upstash·Neo4j AuraDB 계정 연결은 아직 미검증입니다. 처음 연결할 때 `/health`의 backend와 마이그레이션 결과를 확인해야 합니다
 - **현지 감각**: 날씨·현지 분위기·가이드 역량은 데이터에 없습니다 — 컨설턴트 의견과 '공급사에게 물어볼 질문'으로 보완합니다. 실제 서비스라면 현지 검증 파트너 데이터가 들어와야 합니다
 - **적정가 정밀도**: 타 플랫폼 광고가 중앙값은 실제 판매가와 다를 수 있습니다. 판매 실적 데이터로 보정하는 회귀 모델이 다음 단계입니다
 - **MCP 전송**: 프로세스 내 호출을 HTTP 로 분리하고 서버별 클라이언트 인증을 붙여야 합니다

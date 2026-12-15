@@ -20,13 +20,13 @@
 | Day028~032 | OCR·신뢰도 | 감사 보고서 페이지별 신뢰도, 1차 미달 시 2차 폴백, 그래도 낮으면 색인 제외+검토 대장 | `app/lake/parsers.py` |
 | Day033~038 | 청킹·마스킹·분류 | 문단 분류, 여권·전화·계좌·이메일 마스킹, 3색 분류(고객 공개/공급사 내부/원가 제한) | `app/lake/chunking.py` |
 | Day039~043 | 하이브리드 검색·인용 검증 | BM25+벡터 RRF, 등급 사전 필터, 근거 번호-원문 대조 | `app/lake/index.py` |
-| GraphRAG | 지식 그래프·Text2Cypher | 패키지↔상품↔여행 경보↔공급사 그래프, 검증 층(스키마 밖 폐기), 템플릿 Text2Cypher | `app/graph/` |
+| GraphRAG | 지식 그래프·Text2Cypher | 패키지↔상품↔여행 경보↔공급사 그래프, 검증 층(스키마 밖 폐기), 템플릿 Text2Cypher, 선택형 Neo4j 실행 | `app/graph/` |
 
 ## 에이전트 (Day056~063)
 
 | Day | 배운 것 | trippick 에서 | 파일 |
 |---|---|---|---|
-| Day056~058 | LangGraph 상태·노드·체크포인트 | verdict 워크플로우, SqliteSaver, 재시작 후 재개 | `app/agents/verdict.py` |
+| Day056~058 | LangGraph 상태·노드·체크포인트 | verdict 워크플로우, SqliteSaver/선택형 PostgresSaver, 재시작 후 재개 | `app/agents/verdict.py` `app/agents/runner.py` |
 | Day059~060 | 병렬 fan-out·집계 | inspector·historian·appraiser·partner 병렬 검증 → judge 집계 | 상동 |
 | Day061 | Plan-and-Execute·재작성 루프 | plan → 실행 → writer⇄critic(최대 2회) | 상동 |
 | Day062 | HITL interrupt/Command | 컨설턴트 서명·품질감사 2차·고객 결정 — 3개 interrupt | 상동 |
@@ -64,7 +64,7 @@
 | Day085~086 | 실행 추적·OTel | 노드·Tool·LLM·A2A 스팬 트리, GenAI 의미 규칙 | `app/ops/tracing.py` |
 | Day087 | OWASP LLM Top 10 | 10개 시나리오 방어 시험 | `eval/run_eval.py` |
 | Day088 | 샌드박스 | 외부 입력 정화(공급사 설명·타 플랫폼 가격), 출력 스크립트 제거 | `app/gateway/security.py` |
-| Day089~090 | FinOps·캐시 | 건당 비용 원장·모델 라우팅·챗 캐시·Batch 절감 추정 | `app/ops/ledger.py` |
+| Day089~090 | FinOps·캐시 | 건당 비용 원장·모델 라우팅·챗 캐시(메모리/선택형 Redis)·Batch 절감 추정 | `app/ops/ledger.py` `app/cache.py` |
 | Day091 | Release Gate | 8개 관문 자동 측정·체크리스트 생성 | `eval/run_eval.py` |
 
 ## 단순화 (정직하게)

@@ -77,8 +77,9 @@ class KnowledgeGraph:
         for e in self.edges:
             sl, sk = e.src.split(":", 1)
             dl, dk = e.dst.split(":", 1)
+            class_rank = CLASS_RANK[self.visible.get(e.evidence, "restricted")]
             out.append(f"MATCH (a:{sl} {{key: {lit(sk)}}}), (b:{dl} {{key: {lit(dk)}}}) "
-                       f"MERGE (a)-[:{e.type} {{evidence: {lit(e.evidence)}}}]->(b);")
+                       f"MERGE (a)-[:{e.type} {{evidence: {lit(e.evidence)}, class_rank: {class_rank}}}]->(b);")
         return "\n".join(out) + "\n"
 
     def to_dot(self, focus: list[str] | None = None, role: str | None = None, hops: int = 2,
@@ -126,4 +127,6 @@ def build_graph(chunks) -> KnowledgeGraph:
             except (ValidationError, ValueError) as err:
                 reason = err.errors()[0]["msg"] if isinstance(err, ValidationError) else str(err)
                 g.rejected.append({"item": e, "chunk": c.chunk_id, "reason": reason})
+    from .neo4j_store import attach_neo4j
+    attach_neo4j(g)
     return g

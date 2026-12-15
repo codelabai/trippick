@@ -380,14 +380,13 @@ def _jl(name: str) -> Path:
 
 
 def _read(name: str) -> list[dict]:
-    p = _jl(name)
-    return [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()] if p.exists() else []
+    from .commerce_store import commerce_store
+    return commerce_store().read(name)
 
 
 def _append(name: str, rec: dict) -> dict:
-    with _lock, _jl(name).open("a", encoding="utf-8") as f:
-        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-    return rec
+    from .commerce_store import commerce_store
+    return commerce_store().append(name, rec)
 
 
 def _id(prefix: str, *parts) -> str:
@@ -457,8 +456,8 @@ def release_hold(hold_id: str, reason: str) -> dict:
     for h in rows:
         if h["hold_id"] == hold_id:
             h["released"] = reason
-    with _lock:
-        _jl("holds").write_text("".join(json.dumps(h, ensure_ascii=False) + "\n" for h in rows), encoding="utf-8")
+    from .commerce_store import commerce_store
+    commerce_store().rewrite("holds", rows)
     return {"hold_id": hold_id, "released": True}
 
 

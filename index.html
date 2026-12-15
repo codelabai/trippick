@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TRIPPICK — 여행 계획 검증 멀티에이전트 플랫폼 | 7조 포트폴리오</title>
-<meta name="description" content="LangGraph 멀티에이전트 + MCP Gateway 7종 + A2A 제휴사 2곳 + HITL 3단계. 검증은 공개 기준표대로 규칙이 내리고, 여행 검증 컨설턴트가 서명한 검증서만 고객에게. 공항 출발 라운지 콘셉트 반응형 UI(Tailwind). 골든셋 25/25, Release Gate 8/8, pytest 62개.">
+<meta name="description" content="LangGraph 멀티에이전트 + MCP Gateway 7종 + A2A 제휴사 2곳 + HITL 3단계. 검증은 공개 기준표대로 규칙이 내리고, 여행 검증 컨설턴트가 서명한 검증서만 고객에게. 공항 출발 라운지 콘셉트 반응형 UI(Tailwind). 골든셋 25/25, Release Gate 8/8, pytest 79개.">
 <meta property="og:title" content="TRIPPICK — 여행 계획 검증 멀티에이전트 플랫폼">
 <meta property="og:description" content="AI가 대조하고 여행 검증 컨설턴트가 서명합니다. LangGraph · MCP Gateway · A2A · HITL · 예약 saga.">
 <meta property="og:image" content="https://codelabai.github.io/trippick/docs/images/01_landing.png">
@@ -85,7 +85,7 @@ footer{background:var(--navy);color:#8ba0b3;padding:26px 0;font-size:13px}
       점수는 고객 공개 기준표 그대로 규칙이 계산합니다. 검증 컨설턴트가 서명한 검증서만 도착하고, 예약은 그 검증서 조건 그대로만 진행됩니다. 중고차 판정 프로젝트 carpick 의 뼈대를 여행 도메인으로 치환하고, UI 는 '공항 출발 라운지' 콘셉트의 반응형 여행 플랫폼으로 새로 만들었습니다.</p>
     <div class="btns"><a class="btn p" href="https://trippick.streamlit.app">라이브 데모 열기 →</a><a class="btn" href="https://github.com/codelabai/trippick">GitHub 저장소</a></div>
     <p style="font-size:13px;color:#a9bccd;margin:-8px 0 0">시연 계정 비밀번호 demo1234 · 잠든 앱은 첫 접속에 1~3분 걸립니다</p>
-    <div class="stats"><div><b>25/25</b><small>골든셋</small></div><div><b>8/8</b><small>Release Gate</small></div><div><b>8+2</b><small>에이전트 + A2A 제휴사</small></div><div><b>62</b><small>pytest</small></div></div>
+    <div class="stats"><div><b>25/25</b><small>골든셋</small></div><div><b>8/8</b><small>Release Gate</small></div><div><b>8+2</b><small>에이전트 + A2A 제휴사</small></div><div><b>79</b><small>pytest</small></div></div>
   </div>
   <img class="shot" src="docs/images/01_landing.png" alt="TRIPPICK 랜딩">
 </div></header>
@@ -123,7 +123,7 @@ footer{background:var(--navy);color:#8ba0b3;padding:26px 0;font-size:13px}
     <h2>컨설턴트는 대조만 하면 되게</h2>
     <p class="lead">검토 작업대는 두 칸입니다 — 고객이 받을 화면 그대로의 미리보기, 그리고 단계 막대·critic 체크리스트·에이전트 기록이 있는 검증 패널.
       비추천·중대 위험·판독 불가 검증은 품질감사가 한 번 더 봅니다. 예약은 고객이 동의해야 진행되고, 중간에 실패하면 예약금은 자동 환불됩니다.
-      승인 대기 중 서버가 재시작돼도 SQLite 체크포인트에서 그대로 이어집니다.</p>
+      승인 대기 중 서버가 재시작돼도 SQLite/PostgreSQL 체크포인트에서 그대로 이어집니다.</p>
   </div>
   <img class="shot" src="docs/images/14_reserved.png" alt="예약 완료" style="box-shadow:0 14px 40px rgba(16,24,40,.12)">
 </div></section>
@@ -147,6 +147,7 @@ footer{background:var(--navy);color:#8ba0b3;padding:26px 0;font-size:13px}
       <tr><td>장애</td><td>회사별 서킷 — 한 곳이 죽어도 견적 없이 검증 진행("오늘 제공되지 않았습니다")</td></tr>
       <tr><td>전달</td><td>SSE 스트리밍·폴링·웹훅 회사별 협상</td></tr></table>
   </div>
+  <p class="lead" style="margin-top:18px;font-size:14.5px"><b>선택형 데이터 백엔드:</b> Neon PostgreSQL(원장·LangGraph 체크포인트), Upstash Redis(챗 캐시·대화 상태), Neo4j(관계 그래프)를 환경 변수로 켤 수 있습니다. 비워 두면 SQLite/JSONL·메모리 데모로 자동 동작하고, 운영 콘솔이 실제 백엔드를 보여 줍니다.</p>
 </div></section>
 
 <section id="quality"><div class="wrap">

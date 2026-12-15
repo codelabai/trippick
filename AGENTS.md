@@ -5,10 +5,22 @@
 ## 실행 · 검증
 
 - 실행: `run.bat` 또는 `streamlit run ui/app.py --server.port 8501` — 인가 서버(:8051)·API(:8050)·제휴사 A2A(:8052 여유캐피탈 · :8053 안심여행보험)는 화면이 자동으로 띄운다(boot_api, `app/` 코드 해시가 바뀌면 재기동).
-- 테스트: `PYTHONUTF8=1 .venv/Scripts/python -m pytest tests/ -q` (62개, 약 18초)
+- 테스트: `PYTHONUTF8=1 .venv/Scripts/python -m pytest tests/ -q` (79개 수집, pgserver+fakeredis 설치된 이 PC는 77 passed·2 skipped)
 - 평가: `PYTHONUTF8=1 .venv/Scripts/python -m eval.run_eval` (골든 25 + Release Gate 8종). 다시 돌리면 `eval/report.*`·`docs/governance/*` 의 시간 수치만 바뀐다 — 의미 있는 변화가 없으면 커밋하지 말고 되돌릴 것.
 - 린트: `.venv/Scripts/python -m pyflakes ui/ app/`
 - 상태 초기화: 서버 끄고 `data/state/<날짜>` 삭제(git 무시 폴더).
+
+## 선택형 DB 백엔드 (2026-12-15 추가 — Neon PostgreSQL · Upstash Redis · Neo4j)
+
+- 아무것도 설정하지 않으면 기존 파일(SQLite/JSONL)·메모리·인메모리 그래프로 전체 기능이 돌아간다. 세 DB는 독립적으로 켜진다.
+  - `DATABASE_URL`(또는 `TRIP_DATABASE_URL`/`NEON_DATABASE_URL`) → 실행 원장·검증서·예약·티켓·피드백(`app/agents/store.py`) + commerce 원장(`app/mcp/commerce_store.py`) + LangGraph PostgresSaver 체크포인트(`app/agents/runner.py`).
+  - `REDIS_URL`(또는 `UPSTASH_REDIS_URL`, rediss TLS) → 챗 시맨틱 캐시·멀티턴 대화 상태(`app/cache.py`). 캐시 put 은 LLM 다듬기 **뒤** — Redis 는 넣는 순간 직렬화된다.
+  - `NEO4J_URI`·`NEO4J_USER`·`NEO4J_PASSWORD` → Knowledge Lake 구축 때 `NEO4J_SCOPE` 범위를 지우고 그래프를 다시 쓴 뒤 Text2Cypher 를 Neo4j 에서 실행(`app/graph/neo4j_store.py`). 관계 `class_rank`·`scope` 필터가 인메모리 권한 규칙을 재현한다.
+- 기동 연결 실패는 파일/메모리로 대체하되 `/health`·운영 콘솔 대시보드의 `persistence`에 실제 backend를 표시한다. 한번 Postgres 로 뜬 프로세스의 쓰기 실패는 파일로 몰래 바꾸지 않고 오류를 낸다.
+- 파일 원장 이관: `PYTHONUTF8=1 .venv/Scripts/python -m app.migrate_postgres --state-dir data\state\<날짜>` 또는 `--all-state-dirs`. 기존 `checkpoints.sqlite` 의 LangGraph 직렬화 상태는 이관하지 않는다.
+- 테스트는 conftest 가 DB 환경 변수를 비워 기본적으로 파일·메모리다. 전체 앱을 실제 DB 모드로 돌릴 때만 `TRIP_TEST_USE_ENV_DB=1` 을 함께 준다. 실DB 왕복 선택값은 `.env.example` 7절.
+- 이 PC 검증: pgserver 임시 PostgreSQL 원장/commerce/체크포인트 + 전체 pytest + 모의 eval(골든 25/25 · Gate 8/8), fakeredis Redis 명령 왕복. 실제 Neon·Upstash·Neo4j AuraDB 계정 연결은 아직 미검증.
+- 주의: `NEO4J_USER` 기본값은 neo4j 라서 설정 여부 판단에는 쓰지 않는다(URI·password만). Neo4j 질의에는 반드시 scope 필터가 필요하다 — 같은 AuraDB 를 다른 프로젝트와 나눠 쓸 수 있기 때문이다.
 
 ## 계정 (비밀번호 전부 demo1234)
 

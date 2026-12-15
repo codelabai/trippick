@@ -30,19 +30,33 @@ EMB = HashEmbedder("synonym")
 
 
 class SemanticCache:
-    """질문이 거의 같으면(코사인 ≥ 0.96) 앞 답을 재사용한다. 고객별로 나눠 개인화 답이 섞이지 않게 한다. (Day090)"""
+    """질문이 거의 같으면(코사인 ≥ 0.96) 앞 답을 재사용한다. 고객별로 나눠 개인화 답이 섞이지 않게 한다. (Day090)
+
+    Upstash Redis가 설정되면 벡터·답변·시각을 Redis에 넣어 API 인스턴스가 바뀌어도 캐시가 이어진다.
+    설정이 없거나 접속이 실패하면 같은 인터페이스의 메모리 캐시로 동작한다.
+    """
 
     def __init__(self, threshold: float = 0.96, ttl: int = 600):
+        from ..cache import cache_backend
         self.threshold, self.ttl = threshold, ttl
         self.items: dict[str, list[tuple[list[float], dict, float]]] = {}
+        self.backend = cache_backend()
         self.hits = self.misses = 0
         self._lock = threading.Lock()
+
+    def _key(self, user: str) -> str:
+        return f"trip:chatcache:{user}"
+
+    def _entries(self, user: str) -> list[tuple[list[float], dict, float]]:
+        if self.backend.redis_active:
+            return [(x["vec"], x["ans"], x["ts"]) for x in self.backend.get_list(self._key(user))]
+        return self.items.get(user, [])
 
     def get(self, user: str, q: str) -> dict | None:
         v = EMB.embed(q)
         now = time.time()
         with self._lock:
-            for vec, ans, ts in self.items.get(user, []):
+            for vec, ans, ts in self._entries(user):
                 if now - ts < self.ttl and cosine(v, vec) >= self.threshold:
                     self.hits += 1
                     return ans
@@ -51,15 +65,53 @@ class SemanticCache:
 
     def put(self, user: str, q: str, ans: dict) -> None:
         with self._lock:
-            self.items.setdefault(user, []).append((EMB.embed(q), ans, time.time()))
+            if self.backend.redis_active:
+                self.backend.append_list(self._key(user), {"vec": EMB.embed(q), "ans": ans, "ts": time.time()}, self.ttl, 20)
+            else:
+                self.items.setdefault(user, []).append((EMB.embed(q), ans, time.time()))
+
+    def clear(self) -> None:
+        self.items.clear()
+        self.backend.delete_prefix("trip:chatcache:")
 
     def stats(self) -> dict:
         n = self.hits + self.misses
-        return {"hits": self.hits, "misses": self.misses, "hit_rate": round(self.hits / n, 3) if n else 0.0}
+        return {"hits": self.hits, "misses": self.misses, "hit_rate": round(self.hits / n, 3) if n else 0.0} | self.backend.info()
+
+
+class ChatHistory:
+    """멀티턴 대화 맥락. Redis가 있으면 30분 TTL로 공유하고, 없으면 프로세스 메모리에 둔다."""
+
+    def __init__(self, ttl: int = 1800):
+        from ..cache import cache_backend
+        self.ttl = ttl
+        self.items: dict[str, list[dict]] = {}
+        self.backend = cache_backend()
+
+    def _key(self, user: str) -> str:
+        return f"trip:chathistory:{user}"
+
+    def get(self, user: str, default=None) -> list[dict]:
+        if self.backend.redis_active:
+            return self.backend.get_list(self._key(user))
+        return self.items.get(user, default or [])
+
+    def append(self, user: str, item: dict, limit: int = 10) -> None:
+        if self.backend.redis_active:
+            rows = self.get(user)[- (limit - 1):] + [item]
+            self.backend.set_list(self._key(user), rows, self.ttl)
+        else:
+            rows = self.items.setdefault(user, [])
+            rows.append(item)
+            del rows[:-limit]
+
+    def clear(self) -> None:
+        self.items.clear()
+        self.backend.delete_prefix("trip:chathistory:")
 
 
 CACHE = SemanticCache()
-HISTORY: dict[str, list[dict]] = {}
+HISTORY = ChatHistory()
 
 
 def _answer(kind: str, lines: list[dict], note: str = "", route: str = "") -> dict:
@@ -124,15 +176,14 @@ def ask(question: str, p: Principal, reports: list[dict] | None = None) -> dict:
         from ..agents.runner import STORE
         trail = [{"q": h["q"]} for h in HISTORY.get(p.username, [])][-4:] + [{"q": q}]
         ans["ticket"] = STORE.add_ticket(cid, q[:60], trail)
-    HISTORY.setdefault(p.username, []).append({"q": q, "vids": vids or find_vehicles(" ".join(l["text"] for l in ans["lines"]))[:1]})
-    del HISTORY[p.username][:-10]
-    if ans["kind"] in ("answer", "refusal", "no_evidence") and ans["route"] in ("search", "policy", "graph"):
-        CACHE.put(p.username, q, ans)
+    HISTORY.append(p.username, {"q": q, "vids": vids or find_vehicles(" ".join(l["text"] for l in ans["lines"]))[:1]})
     from ..agents.llm import polish
     if ans["kind"] == "answer":
         texts = polish([l["text"] for l in ans["lines"]], "chat", f"chat-{p.username}", cid, prompt_overhead=400)
         for l, t in zip(ans["lines"], texts):
             l["text"] = t
+    if ans["kind"] in ("answer", "refusal", "no_evidence") and ans["route"] in ("search", "policy", "graph"):
+        CACHE.put(p.username, q, ans)       # 다듬기 뒤에 넣는다 — Redis 는 넣는 순간 직렬화된다
     return ans | {"cached": False, "ms": round((time.perf_counter() - t0) * 1000, 1), "question": q}
 
 
