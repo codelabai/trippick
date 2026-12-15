@@ -301,14 +301,15 @@ def ops_dashboard() -> None:
         pg_tone = "green" if all(pg_on) else "amber" if pg.get("configured") else "gray"
         pg_detail = (f"<br><span class='text-sub'>원장 {esc(pg.get('ledger', 'sqlite'))} · commerce {esc(pg.get('commerce', 'jsonl'))} "
                      f"· 체크포인트 {esc(pg.get('checkpoint', 'SqliteSaver'))}</span>")
-        rows += [["OTel 스팬", f"<b>{o['otel']['spans']}</b> (GenAI {o['otel']['genai_spans']})"], ["문의 챗 캐시 적중", f"<b>{o['cache']['hit_rate'] * 100:.0f}%</b>"],
-                 ["PostgreSQL", pill(pg_label, pg_tone) + pg_detail],
-                 ["Redis 챗 캐시", pill("Upstash 연결" if cache_db.get("backend") == "redis" else "메모리", "green" if cache_db.get("backend") == "redis" else "gray")
-                   + (pill("대체 모드", "amber") if cache_db.get("degraded") else "")],
-                 ["Neo4j 그래프", pill("Neo4j 연결" if graph_db.get("backend") == "neo4j" else "인메모리", "green" if graph_db.get("backend") == "neo4j" else "gray")
-                   + (pill("대체 모드", "amber") if graph_db.get("degraded") else "")],
-                 ["상담 연결 대기", f"<b>{o['tickets']}</b>건"], ["고객 피드백", f"<b>{fb['count']}</b>건 · 긍정 {pos}"],
-                 ["오늘 비용", f"<b>${o['cost']['total_usd']:.4f}</b> / 예산 ${o['cost']['budget_daily']}"]]
+        db_rows = [["PostgreSQL", pill(pg_label, pg_tone) + pg_detail],
+                   ["Redis 챗 캐시", pill("Upstash 연결" if cache_db.get("backend") == "redis" else "메모리", "green" if cache_db.get("backend") == "redis" else "gray")
+                    + (pill("대체 모드", "amber") if cache_db.get("degraded") else "")],
+                   ["Neo4j 그래프", pill("Neo4j 연결" if graph_db.get("backend") == "neo4j" else "인메모리", "green" if graph_db.get("backend") == "neo4j" else "gray")
+                    + (pill("대체 모드", "amber") if graph_db.get("degraded") else "")]]
+        rows = db_rows + rows + [["OTel 스팬", f"<b>{o['otel']['spans']}</b> (GenAI {o['otel']['genai_spans']})"],
+                                 ["문의 챗 캐시 적중", f"<b>{o['cache']['hit_rate'] * 100:.0f}%</b>"],
+                                 ["상담 연결 대기", f"<b>{o['tickets']}</b>건"], ["고객 피드백", f"<b>{fb['count']}</b>건 · 긍정 {pos}"],
+                                 ["오늘 비용", f"<b>${o['cost']['total_usd']:.4f}</b> / 예산 ${o['cost']['budget_daily']}"]]
         html(card("운영 신호", table(["항목", "값"], rows), "signal"))
 
 

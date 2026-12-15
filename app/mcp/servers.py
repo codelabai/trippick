@@ -375,10 +375,6 @@ def get_profile(customer_id: str) -> dict:
 FAULTS = {"mode": "none"}      # none / contract_fail — 운영 콘솔의 saga 보상 시연
 
 
-def _jl(name: str) -> Path:
-    return settings.state_dir / f"{name}.jsonl"
-
-
 def _read(name: str) -> list[dict]:
     from .commerce_store import commerce_store
     return commerce_store().read(name)

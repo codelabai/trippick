@@ -1,4 +1,4 @@
-# carpick dependencies (Python 3.11, verified 2026-12)
+# trippick dependencies (Python 3.11, verified 2026-12)
 # backend/auth (Day002-022) - same versions as stockpick-rag
 fastapi==0.166.0
 uvicorn[standard]==0.56.0

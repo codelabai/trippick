@@ -1,8 +1,8 @@
 """그래프 저장소(인메모리). (Day019 그래프 모델, Day036~037)
 
-운영에서는 Neo4j 에 넣지만, 여기서는 같은 모델(라벨·관계·속성)을 파이썬 dict 로 들고 있다.
-to_cypher_script() 가 만든 CREATE 문을 Neo4j(AuraDB 등)에 붙여 넣으면 같은 그래프가 만들어지고,
-cypher.py 의 질의는 표준 Cypher 문법이라 Neo4j 에서도 그대로 실행된다(Neo4j 실행은 미검증).
+기본은 같은 모델(라벨·관계·속성)을 파이썬 dict 로 들고 있는 인메모리 저장소다.
+NEO4J_URI·NEO4J_USER·NEO4J_PASSWORD가 있으면 neo4j_store.py가 이 그래프를 Neo4j(AuraDB 등)의 scope 범위에 다시 쓰고,
+cypher.py의 질의는 실제 Neo4j용으로 경로·권한 조건을 확장해 실행한다(로컬 단위 검증, 실제 AuraDB 연결은 미검증).
 
 모든 관계는 근거 청크 id(evidence)를 가진다. 질의 결과에서 원문 청크로 바로 이동할 수 있고,
 열람 등급 밖 청크가 근거인 관계는 보이지 않게 거른다(trippick: 역할 대신 Knowledge Lake 분류 등급).
