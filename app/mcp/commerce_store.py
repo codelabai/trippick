@@ -13,7 +13,7 @@ import threading
 from pathlib import Path
 
 from ..config import settings
-from ..db import canonical_event_key, connect_postgres
+from ..db import canonical_event_key, connect_postgres, pg_retry
 
 KINDS = {"published", "holds", "payments", "contracts", "refunds"}
 RECORD_ID = {"published": "report_id", "holds": "hold_id", "payments": "payment_id", "contracts": "contract_id", "refunds": "refund_id"}
@@ -72,8 +72,18 @@ class PostgresCommerceStore:
     backend = "postgres"
 
     def __init__(self, database_url: str | None = None):
+        self.database_url = database_url
         self.conn = connect_postgres(database_url)
         self.lock = threading.Lock()
+
+    def _locked(self, fn):
+        """잠금 안에서 실행하고, Neon 이 연결을 끊었으면 한 번 다시 접속해 재시도한다."""
+        with self.lock:
+            return pg_retry(self, self.database_url, fn)
+
+    def _rollback(self) -> None:
+        if not self.conn.closed:
+            self.conn.rollback()
 
     @staticmethod
     def _json(rec: dict):
@@ -83,8 +93,7 @@ class PostgresCommerceStore:
     def read(self, kind: str) -> list[dict]:
         if kind not in KINDS:
             raise ValueError(f"unknown commerce ledger kind: {kind}")
-        with self.lock:
-            rows = self.conn.execute("SELECT payload FROM commerce_events WHERE kind=%s ORDER BY seq", (kind,)).fetchall()
+        rows = self._locked(lambda: self.conn.execute("SELECT payload FROM commerce_events WHERE kind=%s ORDER BY seq", (kind,)).fetchall())
         return [dict(r["payload"]) for r in rows]
 
     def first(self, kind: str, field: str, value: str) -> dict | None:
@@ -94,9 +103,8 @@ class PostgresCommerceStore:
         col = KEY_COLUMNS.get((kind, field))
         if col is None:
             return next((r for r in self.read(kind) if r.get(field) == value), None)
-        with self.lock:
-            row = self.conn.execute(f"SELECT payload FROM commerce_events WHERE kind=%s AND {col}=%s ORDER BY seq LIMIT 1",
-                                    (kind, value)).fetchone()
+        row = self._locked(lambda: self.conn.execute(f"SELECT payload FROM commerce_events WHERE kind=%s AND {col}=%s ORDER BY seq LIMIT 1",
+                                                     (kind, value)).fetchone())
         return dict(row["payload"]) if row else None
 
     def _by_event_key(self, event_key: str) -> dict | None:
@@ -119,7 +127,7 @@ class PostgresCommerceStore:
         vals = tuple(part[c] if c != "payload" else self._json(part["payload"]) for c in cols)
         sql = (f"INSERT INTO commerce_events({', '.join(cols)}) VALUES({', '.join(['%s'] * len(cols))}) "
                "ON CONFLICT (event_key) DO NOTHING RETURNING seq")
-        with self.lock:
+        def go():
             try:
                 row = self.conn.execute(sql, vals).fetchone()
                 if row is None:      # 완전히 같은 payload를 다시 이관/재시도한 경우
@@ -129,19 +137,20 @@ class PostgresCommerceStore:
                 self.conn.commit()
                 return dict(rec)
             except Exception as e:
-                self.conn.rollback()
+                self._rollback()
                 if e.__class__.__name__ == "UniqueViolation":
                     existing = self._natural_duplicate(kind, rec)
                     if existing:
                         return existing | {"duplicate": True}
                 raise
+        return self._locked(go)
 
     def rewrite(self, kind: str, rows: list[dict]) -> None:
         if kind not in KINDS:
             raise ValueError(f"unknown commerce ledger kind: {kind}")
         cols = ("kind", "event_key", "record_id", "subject_id", "run_id", "customer_id", "vid", "amount", "recorded_at", "payload")
         sql = f"INSERT INTO commerce_events({', '.join(cols)}) VALUES({', '.join(['%s'] * len(cols))})"
-        with self.lock:
+        def go():
             try:
                 with self.conn.transaction():
                     self.conn.execute("DELETE FROM commerce_events WHERE kind=%s", (kind,))
@@ -149,8 +158,9 @@ class PostgresCommerceStore:
                         part = event_parts(kind, dict(rec))
                         self.conn.execute(sql, tuple(part[c] if c != "payload" else self._json(part["payload"]) for c in cols))
             except Exception:
-                self.conn.rollback()
+                self._rollback()
                 raise
+        self._locked(go)
 
 
 _STORE = None

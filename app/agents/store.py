@@ -13,7 +13,7 @@ import threading
 import time
 
 from ..config import settings
-from ..db import connect_postgres
+from ..db import connect_postgres, pg_retry
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs (
@@ -84,21 +84,32 @@ class Store:
             return Jsonb(value)
         return json.dumps(value, ensure_ascii=False)
 
+    def _retry(self, fn):
+        return pg_retry(self, self.database_url, fn) if self.pg else fn()
+
+    def _rollback(self) -> None:
+        if not (self.pg and self.conn.closed):
+            self.conn.rollback()
+
     def _exec(self, q: str, args=()) -> None:
-        with self.lock:
+        def go():
             try:
                 self.conn.execute(self._q(q), args)
                 self.conn.commit()
             except Exception:
-                self.conn.rollback()
+                self._rollback()
                 raise
+        with self.lock:
+            self._retry(go)
 
     def _all(self, q: str, args=()) -> list:
-        with self.lock:
+        def go():
             rows = self.conn.execute(self._q(q), args).fetchall()
             if self.pg:
                 self.conn.commit()          # 읽기 트랜잭션을 오래 붙들지 않는다
             return rows
+        with self.lock:
+            return self._retry(go)
 
     # ------------------------------------------------------------------ 실행 원장
     def create(self, run_id: str, customer_id: str, vid: str, appraiser: str, mode: str, requested_by: str) -> None:
@@ -194,7 +205,7 @@ class Store:
     def add_ticket(self, customer_id: str, topic: str, transcript: list[dict]) -> int:
         payload = self._json_param(transcript)
         if self.pg:
-            with self.lock:
+            def go():
                 try:
                     row = self.conn.execute(
                         "INSERT INTO tickets(customer_id, topic, transcript, status, memo, handled_by, ts) "
@@ -203,8 +214,10 @@ class Store:
                     self.conn.commit()
                     return int(row["id"])
                 except Exception:
-                    self.conn.rollback()
+                    self._rollback()
                     raise
+            with self.lock:
+                return self._retry(go)
         with self.lock:
             cur = self.conn.execute("INSERT INTO tickets(customer_id, topic, transcript, status, memo, handled_by, ts) VALUES(?,?,?,?,?,?,?)",
                                     (customer_id, topic, payload, "open", "", "", time.time()))

@@ -36,18 +36,30 @@ STORE = make_store()
 CHECKPOINT_DB = settings.state_dir / "checkpoints.sqlite"
 
 
-def _make_checkpointer():
-    """DATABASE_URL/TRIP_DATABASE_URL이 있으면 PostgresSaver(같은 PostgreSQL), 없거나 실패하면 SqliteSaver(파일)."""
-    if settings.database_url:
+def _make_checkpointer(database_url: str | None = None):
+    """DATABASE_URL/TRIP_DATABASE_URL이 있으면 PostgresSaver(같은 PostgreSQL), 없거나 실패하면 SqliteSaver(파일).
+
+    PostgreSQL 은 연결 1개가 아니라 풀로 연다 — Neon 은 유휴 시 컴퓨트를 멈추며 연결을 끊는데, 연결 1개를 쥐고 있으면
+    그 뒤로 모든 상태 조회가 실패한다. 풀은 꺼낼 때마다 연결을 검사해 끊긴 것을 새로 연다.
+    """
+    url = settings.database_url if database_url is None else database_url
+    if url:
+        pool = None
         try:
             import psycopg
             from langgraph.checkpoint.postgres import PostgresSaver
-            conn = psycopg.connect(normalize_database_url(settings.database_url), autocommit=True, connect_timeout=5)
-            saver = PostgresSaver(conn)
+            from psycopg.rows import dict_row
+            from psycopg_pool import ConnectionPool
+            psycopg.connect(normalize_database_url(url), connect_timeout=5).close()   # 접속할 수 없으면 풀 대기(timeout) 없이 바로 SQLite 로
+            pool = ConnectionPool(normalize_database_url(url), min_size=1, max_size=4, timeout=10, open=True, check=ConnectionPool.check_connection,
+                                  kwargs={"autocommit": True, "prepare_threshold": None, "row_factory": dict_row, "connect_timeout": 5})
+            saver = PostgresSaver(pool)
             saver.setup()
             logging.getLogger(__name__).info("LangGraph 체크포인터: PostgreSQL")
             return saver
         except Exception as e:
+            if pool is not None:
+                pool.close()
             logging.getLogger(__name__).warning("PostgreSQL 체크포인터 준비 실패 — SQLite 파일로 대체합니다: %s", type(e).__name__)
     conn = sqlite3.connect(CHECKPOINT_DB, check_same_thread=False)
     return SqliteSaver(conn)

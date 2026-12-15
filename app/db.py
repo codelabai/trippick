@@ -194,6 +194,20 @@ def connect_postgres(url: str | None = None):
     return conn
 
 
+def pg_retry(holder, url: str | None, fn):
+    """`holder.conn` 이 끊겼으면 한 번 다시 접속해 재시도한다. 끊김이 아닌 오류는 그대로 낸다.
+
+    Neon 은 유휴 시 컴퓨트를 멈추며 연결을 끊는다 — 연결 1개를 쥔 채 재접속하지 않으면 그 뒤로 모든 질의가 실패한다.
+    """
+    try:
+        return fn()
+    except Exception:
+        if not holder.conn.closed:
+            raise
+        holder.conn = connect_postgres(url)
+        return fn()
+
+
 def apply_migrations(conn) -> list[int]:
     """schema_migrations에 없는 버전만 적용한다. advisory lock으로 동시 기동 경합을 막는다."""
     applied: list[int] = []
