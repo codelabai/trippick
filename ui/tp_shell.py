@@ -8,7 +8,7 @@ from __future__ import annotations
 import streamlit as st
 
 from tp_client import HOME, get, go, logout, ss
-from tp_kit import esc, html, icon
+from tp_kit import esc, html, icon, totop
 
 CUSTOMER_NAV = [("browse", "둘러보기", ":material/travel_explore:"), ("reports", "내 검증서", ":material/verified:"),
                 ("chat", "물어보기", ":material/forum:"), ("profile", "내 정보", ":material/person:")]
@@ -75,6 +75,6 @@ def footer(today: str = "", golden: float | None = None) -> None:
       <div><h5>서비스</h5><a href="#pkgs">검증 패키지</a><a href="#how">검증 과정</a><a href="#trust">검증 기준</a></div>
       <div><h5>고객 지원</h5><span>AI 물어보기(로그인)</span><span>상담원 연결(로그인)</span><span>예약금 환불 규정</span></div>
       <div><h5>제휴</h5><span>여유캐피탈 · 여행 할부</span><span>안심여행보험 · 여행자 보험</span><span>품질 지표 공개</span></div></div>
-      <div class="border-t border-white/10"><div class="mx-auto flex max-w-site flex-wrap justify-between gap-2 px-5 py-5 text-[.75rem] text-[#6f8798] md:px-10">
+      <div class="border-t border-white/10"><div class="mx-auto flex max-w-site flex-wrap items-center justify-between gap-2 px-5 py-5 text-[.75rem] text-[#6f8798] md:px-10">
         <span>© 2027 TRIPPICK by 트립픽트래블(가상) · 교육용 가상 서비스</span>
-        <span>{f"기준일 {esc(today)}" if today else ""}{gold} · 사진 Unsplash · 아이콘 Font Awesome</span></div></div></footer>''')
+        <span>{f"기준일 {esc(today)}" if today else ""}{gold} · 사진 Unsplash · 아이콘 Font Awesome</span>{totop()}</div></div></footer>''')

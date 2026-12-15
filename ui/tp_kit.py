@@ -54,13 +54,37 @@ def pkg_img(model: str, vid: str = "", w: int = 800, h: int | None = 520) -> str
     return unsplash(photos[int(vid[-1]) % 2 if vid[-1:].isdigit() else 0], w, h)
 
 
+# 맨 위로 버튼(푸터의 data-totop) — Streamlit 은 window 가 아니라 stMain 이 스크롤하므로 가장 가까운 스크롤 컨테이너를 올린다.
+# DOMPurify 가 onclick 속성을 지우므로 문서에 위임 리스너를 한 번만 심는다(세션마다 window 플래그로 중복 방지). 담긴 요소는 theme.css 가 숨긴다.
+TOTOP_JS = """<script id="totop-js">(() => {
+  if (window.__totop) return; window.__totop = true;
+  document.addEventListener("click", (ev) => {
+    const btn = ev.target.closest && ev.target.closest("[data-totop]");
+    if (!btn) return;
+    ev.preventDefault();
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    for (let n = btn.parentElement; n && n !== document.documentElement; n = n.parentElement) {
+      const oy = getComputedStyle(n).overflowY;
+      if ((oy === "auto" || oy === "scroll" || oy === "overlay") && n.scrollHeight > n.clientHeight + 1) { n.scrollTo({top: 0, behavior}); return; }
+    }
+    window.scrollTo({top: 0, behavior});
+  });
+})();</script>"""
+
+
 def load_assets() -> None:
     """웹폰트·아이콘(@import) → 디자인 시스템(theme.css) → Tailwind 유틸리티 → 로고 마크. 스타일만 있는 st.html 은 공간을 차지하지 않는다."""
     st.html("<style>" + "".join(f'@import url("{u}");' for u in WEB_FONTS) + "</style>")
     st.html(UI / "theme.css")
     st.html(UI / "tailwind.css")
+    st.html(TOTOP_JS, unsafe_allow_javascript=True)
     mark = base64.b64encode((ASSETS / "mark.svg").read_bytes()).decode()
     st.html(f'<style>.tp-mark,.st-key-logo button::before{{background-image:url("data:image/svg+xml;base64,{mark}")}}</style>')
+
+
+def totop() -> str:
+    """푸터의 맨 위로 버튼 — 꾸밈은 theme.css 의 .tp-top, 동작은 TOTOP_JS."""
+    return ('<button type="button" class="tp-top" data-totop aria-label="맨 위로 이동" title="맨 위로"><span class="tp-top-flap">T</span><span class="tp-top-flap">O</span><span class="tp-top-flap">P</span><i class="fa-solid fa-plane-up tp-top-ic" aria-hidden="true"></i><span class="tp-top-kr">맨 위로</span></button>')
 
 
 # ---------------------------------------------------------------- 기본 조각
