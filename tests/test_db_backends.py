@@ -134,13 +134,13 @@ def test_read_source_extracts_sqlite_and_jsonl(tmp_path):
 def test_cache_backend_memory_roundtrip():
     b = CacheBackend("")
     assert b.info()["backend"] == "memory" and not b.info()["configured"]
-    b.set_json("trip:test:value", {"a": 1}, ttl=10)
-    assert b.get_json("trip:test:value") == {"a": 1}
+    b.set_json("trippick:test:value", {"a": 1}, ttl=10)
+    assert b.get_json("trippick:test:value") == {"a": 1}
     for n in range(3):
-        b.append_list("trip:test:list", {"n": n}, ttl=10, max_len=2)
-    assert b.get_list("trip:test:list") == [{"n": 1}, {"n": 2}]
-    b.delete_prefix("trip:test:")
-    assert b.get_json("trip:test:value") is None and b.get_list("trip:test:list") == []
+        b.append_list("trippick:test:list", {"n": n}, ttl=10, max_len=2)
+    assert b.get_list("trippick:test:list") == [{"n": 1}, {"n": 2}]
+    b.delete_prefix("trippick:test:")
+    assert b.get_json("trippick:test:value") is None and b.get_list("trippick:test:list") == []
 
 
 def test_cache_backend_redis_commands_roundtrip_with_fakeredis():
@@ -150,22 +150,22 @@ def test_cache_backend_redis_commands_roundtrip_with_fakeredis():
     b.configured = True
     b.url = "rediss://default:secret@example.upstash.io:6379"
     assert b.info()["backend"] == "redis"
-    b.set_json("trip:test:value", {"a": 1}, ttl=10)
-    assert b.get_json("trip:test:value") == {"a": 1}
+    b.set_json("trippick:test:value", {"a": 1}, ttl=10)
+    assert b.get_json("trippick:test:value") == {"a": 1}
     for n in range(3):
-        b.append_list("trip:test:list", {"n": n}, ttl=10, max_len=2)
-    assert b.get_list("trip:test:list") == [{"n": 1}, {"n": 2}]       # RPUSH+LTRIM 경로
-    b.set_list("trip:test:list", [{"n": 9}], ttl=10)
-    assert b.get_list("trip:test:list") == [{"n": 9}]
-    b.delete_prefix("trip:test:")
-    assert b.get_json("trip:test:value") is None and b.get_list("trip:test:list") == []
+        b.append_list("trippick:test:list", {"n": n}, ttl=10, max_len=2)
+    assert b.get_list("trippick:test:list") == [{"n": 1}, {"n": 2}]       # RPUSH+LTRIM 경로
+    b.set_list("trippick:test:list", [{"n": 9}], ttl=10)
+    assert b.get_list("trippick:test:list") == [{"n": 9}]
+    b.delete_prefix("trippick:test:")
+    assert b.get_json("trippick:test:value") is None and b.get_list("trippick:test:list") == []
 
 
 @pytest.mark.skipif(not REDIS_URL, reason="TRIP_TEST_REDIS_URL이 없으면 실제 Redis 왕복은 건너뜀")
 def test_redis_roundtrip_when_configured():
     b = CacheBackend(REDIS_URL)
     assert b.info()["backend"] == "redis"
-    key = "trip:test:" + uuid.uuid4().hex[:8]
+    key = "trippick:test:" + uuid.uuid4().hex[:8]
     try:
         b.set_json(key, {"ok": True}, ttl=30)
         assert b.get_json(key) == {"ok": True}

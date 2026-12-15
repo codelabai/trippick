@@ -20,7 +20,7 @@
 - 파일 원장 이관: `PYTHONUTF8=1 .venv/Scripts/python -m app.migrate_postgres --state-dir data\state\<날짜>` 또는 `--all-state-dirs`. 기존 `checkpoints.sqlite` 의 LangGraph 직렬화 상태는 이관하지 않는다.
 - 테스트는 conftest 가 DB 환경 변수를 비워 기본적으로 파일·메모리다. 전체 앱을 실제 DB 모드로 돌릴 때만 `TRIP_TEST_USE_ENV_DB=1` 을 함께 준다. 실DB 왕복 선택값은 `.env.example` 7절.
 - 이 PC 검증: pgserver 임시 PostgreSQL 원장/commerce/체크포인트 + 전체 pytest + 모의 eval(골든 25/25 · Gate 8/8), fakeredis Redis 명령 왕복. 실제 Neon·Upstash·Neo4j AuraDB 계정 연결은 아직 미검증.
-- 주의: `NEO4J_USER` 기본값은 neo4j 라서 설정 여부 판단에는 쓰지 않는다(URI·password만). Neo4j 질의에는 반드시 scope 필터가 필요하다 — 같은 AuraDB 를 다른 프로젝트와 나눠 쓸 수 있기 때문이다.
+- 주의: `NEO4J_USER` 기본값은 neo4j 라서 설정 여부 판단에는 쓰지 않는다(URI·password만). Neo4j 질의에는 반드시 scope 필터가 필요하다 — 같은 AuraDB 를 다른 프로젝트와 나눠 쓸 수 있기 때문이다. Postgres 테이블명은 프로젝트 접두어가 없으므로 Neon database/branch는 프로젝트별로 분리한다. Redis 키는 `trippick:` 접두어다.
 
 ## 계정 (비밀번호 전부 demo1234)
 

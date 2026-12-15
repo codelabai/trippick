@@ -45,7 +45,7 @@ class SemanticCache:
         self._lock = threading.Lock()
 
     def _key(self, user: str) -> str:
-        return f"trip:chatcache:{user}"
+        return f"trippick:chatcache:{user}"
 
     def _entries(self, user: str) -> list[tuple[list[float], dict, float]]:
         if self.backend.redis_active:
@@ -72,7 +72,7 @@ class SemanticCache:
 
     def clear(self) -> None:
         self.items.clear()
-        self.backend.delete_prefix("trip:chatcache:")
+        self.backend.delete_prefix("trippick:chatcache:")
 
     def stats(self) -> dict:
         n = self.hits + self.misses
@@ -89,7 +89,7 @@ class ChatHistory:
         self.backend = cache_backend()
 
     def _key(self, user: str) -> str:
-        return f"trip:chathistory:{user}"
+        return f"trippick:chathistory:{user}"
 
     def get(self, user: str, default=None) -> list[dict]:
         if self.backend.redis_active:
@@ -107,7 +107,7 @@ class ChatHistory:
 
     def clear(self) -> None:
         self.items.clear()
-        self.backend.delete_prefix("trip:chathistory:")
+        self.backend.delete_prefix("trippick:chathistory:")
 
 
 CACHE = SemanticCache()

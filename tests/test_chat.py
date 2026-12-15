@@ -56,6 +56,7 @@ def test_no_evidence_and_cache(gaon):
     assert b["kind"] == "answer" and "48시간" in b["lines"][0]["text"]
     c = service.ask("예약금 환불 조건은?", gaon)
     assert c["cached"]
+    assert service.CACHE._key(gaon.username).startswith("trippick:chatcache:")        # 여러 예시 프로젝트가 Redis를 나눠 쓸 때의 이름공간
 
 
 def test_pii_in_question_is_masked(gaon):
