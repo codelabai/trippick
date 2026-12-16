@@ -9,7 +9,7 @@
 - 고객 검증 요청은 고객·패키지당 열린 실행 1개다(`runner.is_open_run`: running·서명/감사 대기·유효기간 안의 published). 고객이 같은 패키지를 다시 요청하면 409, 밤사이 배치는 실패로 끝난 실행 외에 같은 고객·패키지 실행이 있으면(닫힌 것 포함) 새로 만들지 않는다 — 요청 데이터는 매일 같은 내용으로 생성되므로 Postgres 원장에 같은 내용이 계속 쌓이는 것을 막는다. 고객 결정·반려·실패·유효기간 만료 뒤에는 고객이 직접 다시 요청할 수 있다.
 - 평가: `PYTHONUTF8=1 .venv/Scripts/python -m eval.run_eval` (골든 25 + Release Gate 8종). 다시 돌리면 `eval/report.*`·`docs/governance/*` 의 시간 수치만 바뀐다 — 의미 있는 변화가 없으면 커밋하지 말고 되돌릴 것.
 - 린트: `.venv/Scripts/python -m pyflakes ui/ app/`
-- 상태 초기화: 파일 상태는 `data/state/v<버전>/<날짜>`(git 무시). 로컬은 서버 끄고 폴더 삭제, 라이브 파일 상태는 `app/config.py` 의 `STATE_VERSION` 을 올려 푸시하면 초기화된다. **단 `DATABASE_URL` 모드에서는 원장·체크포인트가 Postgres 에 있어 이 레버가 통하지 않는다** — 이 프로젝트 라이브가 그 경우라, 실행 중복 같은 DB 정리는 SQL 로 직접 한다(2026-12-16: 배치가 날짜를 넘겨 만든 중복 실행 3쌍을 삭제한 사례).
+- 상태 초기화: 파일 상태는 `data/state/v<버전>/<날짜>`(git 무시). 로컬은 서버 끄고 폴더 삭제, 라이브 파일 상태는 `app/config.py` 의 `STATE_VERSION` 을 올려 푸시하면 초기화된다. **DATABASE_URL 모드(Neon 라이브)에서는 운영 콘솔 '데모 상태 초기화' 버튼 또는 `POST /ops/demo/reset`(ops:admin step-up 필요)** — 실행을 지우지 않고 **보관**(`archived`) 처리하고, 결제된 예약금은 전액 환불·잡아 둔 좌석은 해제·장애 주입을 해제한 뒤 밤사이 요청을 다시 처리한다. 원장 기록은 지우지 않으며, 보관된 실행은 검증 라인·고객 화면에서 숨기고 재개(서명·예약)는 409로 막는다. 배치 재처리 판단(`any_customer_run`)도 보관분은 건너뛴다(2026-12-16 추가).
 
 ## 선택형 DB 백엔드 (2026-12-15 추가 — Neon PostgreSQL · Upstash Redis · Neo4j)
 

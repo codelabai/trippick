@@ -132,7 +132,7 @@ def open_customer_run(customer_id: str, vid: str) -> dict | None:
 
 def any_customer_run(customer_id: str, vid: str) -> dict | None:
     """배치 재처리 판단 — 기술 오류로 실패한 실행 외에 같은 고객·패키지 실행이 하나라도 있으면 그것."""
-    return next((r for r in STORE.list(customer_id=customer_id) if r["vid"] == vid and r["status"] != "failed"), None)
+    return next((r for r in STORE.list(customer_id=customer_id) if r["vid"] == vid and r["status"] not in ("failed", "archived")), None)
 
 
 def duplicate_error(existing: dict) -> RunError:
@@ -189,6 +189,8 @@ def resume(run_id: str, decision: dict, approver: Principal, subject_token: str,
     row = STORE.get(run_id)
     if not row:
         raise RunError(404, "없는 실행")
+    if row["status"] == "archived":
+        raise RunError(409, "시연 초기화로 보관된 실행입니다 — 새로 시작해 주세요")
     p = pending(run_id)
     if not p:
         raise RunError(409, "결정 대기 중인 실행이 아닙니다")
@@ -246,7 +248,7 @@ def view(run_id: str) -> dict:
 
 
 def visible_runs(p: Principal, status: str | None = None) -> list[dict]:
-    return [r for r in STORE.list(status=status) if can_view_run(p, r)]
+    return [r for r in STORE.list(status=status) if r["status"] != "archived" and can_view_run(p, r)]
 
 
 def process_requests(requester: Principal, subject_token: str) -> list[dict]:
@@ -275,3 +277,30 @@ def process_requests(requester: Principal, subject_token: str) -> list[dict]:
             except Exception as e:
                 out.append({"customer_id": r["customer_id"], "vid": r["vid"], "error": str(e)[:200]})
     return sorted(out, key=lambda x: x["customer_id"])
+
+
+def archive_all(by: str) -> dict:
+    """시연 초기화(cafepick 방식) — 실행을 지우지 않고 '보관'으로 돌리고, 열린 예약금은 환불·잡아 둔 좌석은 해제,
+    밤사이 요청 처리 기록을 비워 다시 처리할 수 있게 한다. 원장 기록은 지우지 않는다(보관·환불·해제로 남긴다)."""
+    from ..mcp import servers
+    st = servers.commerce_state()
+    out = {"archived": 0, "refunded": 0, "refunded_won": 0, "holds_released": 0, "jobs_cleared": 0}
+    for p in st["payments"]:
+        if not p["refunded"]:
+            servers.refund_deposit(p["payment_id"], f"시연 초기화({by})")
+            out["refunded"] += 1
+            out["refunded_won"] += p.get("amount", 0)
+    for h in st["holds"]:
+        if not h.get("released"):
+            servers.release_hold(h["hold_id"], f"시연 초기화({by})")
+            out["holds_released"] += 1
+    for row in STORE.list():
+        if row["status"] == "archived":
+            continue
+        STORE.update(row["run_id"], status="archived")
+        STORE.append_log(row["run_id"], {"stage": "archive", "text": f"시연 초기화로 보관 — {by}"})
+        out["archived"] += 1
+    out["jobs_cleared"] = STORE.clear_jobs()
+    servers.FAULTS["mode"] = "none"
+    servers.PRICE_OVERRIDE.clear()
+    return out

@@ -190,3 +190,28 @@ def test_tokens_never_stored_in_checkpoint(who):
         parts.append(bytes(x) if isinstance(x, (bytes, memoryview)) else json.dumps(x, ensure_ascii=False, default=str).encode())
     blob = b"".join(parts)
     assert b"eyJ" not in blob and v["run_id"] not in vf.AGENT_TOKENS
+
+def test_archive_all_refunds_releases_and_blocks_resume(who):
+    """시연 초기화(보관 방식): 실행은 지우지 않고 보관, 열린 예약금 환불·잡아 둔 좌석 해제·jobs 비움 — 원장에는 기록이 남는다."""
+    v = start(who, "C102", "TP-1010", ["loan"])          # TP-1013 은 앞 시험의 예약이 남아 있다(commerce 는 시험 간 유지)
+    v = decide(who, v["run_id"], "hong.plan")
+    v = decide(who, v["run_id"], "haram", "reserve")
+    assert v["status"] == "reserved"
+    job_key = f"{settings.today}:C102:TP-1010"
+    runner.STORE.mark_job(job_key, v["run_id"])
+    servers.PRICE_OVERRIDE["TP-1010"] = 156
+    out = runner.archive_all("choi.ops")
+    assert out["archived"] >= 1 and out["refunded"] >= 1 and out["holds_released"] >= 1 and out["jobs_cleared"] >= 1
+    st = servers.commerce_state()
+    pay = next(p for p in st["payments"] if p["run_id"] == v["run_id"])
+    assert pay["refunded"]
+    assert all(h.get("released") for h in st["holds"] if h["run_id"] == v["run_id"])
+    row = runner.STORE.get(v["run_id"])
+    assert row["status"] == "archived" and row["status_label"].startswith("보관")
+    assert runner.open_customer_run("C102", "TP-1010") is None                     # 보관된 검증은 다시 받을 수 있다(막지 않는다)
+    assert runner.any_customer_run("C102", "TP-1010") is None                      # 밤사이 배치도 막지 않는다
+    assert not runner.STORE.job_done(job_key)                                      # 밤사이 요청을 다시 처리할 수 있다
+    assert not servers.PRICE_OVERRIDE                                              # 가격 장애도 해제
+    with pytest.raises(runner.RunError) as e:
+        decide(who, v["run_id"], "haram", "reserve")
+    assert e.value.status == 409 and "보관" in e.value.desc                        # 보관된 실행은 재개할 수 없다

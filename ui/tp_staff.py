@@ -300,6 +300,22 @@ def ops_dashboard() -> None:
         n = len(r.json().get("results", [])) if r.status_code == 200 else -1
         ss.flash = (f"새로 처리 {n}건" if n > 0 else "오늘 접수 요청은 이미 모두 처리했습니다(멱등)") if n >= 0 else f"실패 {r.status_code}"
         st.rerun()
+    with st.expander("데모 상태 초기화", icon=":material/delete_forever:"):
+        html("<div class='text-sub text-[.8rem] mb-2'>시연용 초기화 — 진행 중·완료된 검증을 <b>보관</b> 처리하고, 결제된 예약금은 <b>전액 환불</b>·잡아 둔 좌석은 해제합니다. "
+             "원장 기록은 지우지 않습니다. 주입된 장애를 해제한 뒤 밤사이 요청을 다시 처리해 시연을 처음 상태로 되돌립니다.</div>")
+        ack = st.checkbox("진행 중인 검증을 보관하고 예약금을 환불하는 것을 확인했습니다", key=f"reset_ack_{ss.get('reset_n', 0)}")
+        if st.button("지금 초기화", key="demo_reset", icon=":material/delete_forever:", disabled=not ack):
+            r = api("POST", "/ops/demo/reset")
+            if not need_stepup(r):
+                if r.status_code == 200:
+                    a = r.json().get("archived", {})
+                    n = len(r.json().get("jobs", []))
+                    ss.flash = (f"검증 {a.get('archived', 0)}건 보관 · 환불 {a.get('refunded', 0)}건({a.get('refunded_won', 0):,}원) — "
+                                f"밤사이 요청 {n}건을 다시 처리했습니다")
+                    ss["reset_n"] = ss.get("reset_n", 0) + 1  # 새 키의 체크박스 — 확인 표시를 다시 요구
+                else:
+                    ss.flash = f"초기화 실패 {r.status_code}"
+                st.rerun()
     a, b = st.columns([1.5, 1], gap="medium")
     with a:
         html(card("최근 검증", table(["실행", "패키지", "고객", "검증", "상태", "재작성", "소요"], [

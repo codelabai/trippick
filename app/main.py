@@ -288,7 +288,7 @@ def me(c: Caller = Depends(require("report:read"))):
 def my_runs(c: Caller = Depends(require("report:read"))):
     from .agents import runner
     rows = runner.STORE.list(customer_id=_customer(c))
-    return {"runs": [r | {"open": runner.is_open_run(r)} for r in rows]}
+    return {"runs": [r | {"open": runner.is_open_run(r)} for r in rows if r["status"] != "archived"]}
 
 
 @app.get("/my/reports")
@@ -463,8 +463,29 @@ def create_run(body: RunIn, c: Caller = Depends(require("run:create"))):
 
 @app.post("/jobs/requests")
 def jobs(c: Caller = Depends(require("run:create"))):
+    """밤사이 검증 요청을 지금 처리 — 검증 작업자(서비스 토큰)로 돌려 고객이 동의한 제휴 견적까지 붙는다."""
+    return {"results": run_jobs_as_service()}
+
+
+@app.post("/ops/demo/reset")
+def ops_demo_reset(c: Caller = Depends(require("ops:admin"))):
+    """데모 상태 초기화(시연용) — 실행을 지우지 않고 보관 처리하고, 열린 예약금은 환불·잡아 둔 좌석은 해제,
+    장애 주입을 해제한 뒤 밤사이 요청을 다시 처리한다. 원장 기록은 지우지 않는다."""
+    from .a2a.client import BREAKERS
+    from .a2a.partners import ADMIN_KEY, APPS
     from .agents import runner
-    return {"results": runner.process_requests(c.p, c.token)}
+    archived = runner.archive_all(c.p.username)
+    for b in BREAKERS.values():
+        b.reset()
+    for pid in APPS:
+        try:
+            http, base = _partner_http(pid)
+            http.post(f"{base}/admin/faults", json={"mode": "none"}, headers={"X-Admin-Key": ADMIN_KEY})
+        except Exception:
+            pass  # 제휴사 서버가 안 떠 있으면 장애 해제는 건너뜀
+    results = run_jobs_as_service()
+    log.info(json.dumps({"event": "demo_reset", "by": c.p.username} | archived))
+    return {"archived": archived, "jobs": results}
 
 
 # ---------------------------------------------------------------- 고객상담: 상담 연결 큐
@@ -506,7 +527,7 @@ def ops_overview(c: Caller = Depends(require("ops:read"))):
     from .mcp.servers import commerce_state
     from .ops import tracing
     from .ops.ledger import LEDGER
-    rows = STORE.list()
+    rows = [r for r in STORE.list() if r["status"] != "archived"]   # 시연 초기화로 보관된 실행은 대시보드에서 뺀다(원장에는 남음)
     by_status: dict = {}
     for r in rows:
         by_status[r["status_label"]] = by_status.get(r["status_label"], 0) + 1

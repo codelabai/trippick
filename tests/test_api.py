@@ -108,3 +108,21 @@ def test_sse_stream(client, auth):
 def test_webhook_signature(client):
     body = json.dumps({"id": "t9", "status": {"state": "completed"}, "artifacts": []}).encode()
     assert client.post("/a2a/webhook", content=body, headers={"X-A2A-Signature": "0" * 64, "X-A2A-Partner": "yeoyucapital"}).status_code == 401
+
+def test_demo_reset(client, auth):
+    """데모 초기화(보관 방식): 진행 중 검증을 보관하고 환불한 뒤 밤사이 요청을 다시 처리한다 — 운영자 step-up(ops:admin) 필요."""
+    gaon = auth("gaon", "openid report:read verdict:request chat:ask deal:approve")
+    r = client.post("/verdicts", json={"vid": "TP-1007", "consents": []}, headers=gaon)
+    assert r.status_code == 200
+    plain = auth("choi.ops")  # ops:admin 없음 — step-up 전
+    assert client.post("/ops/demo/reset", headers=plain).status_code == 403
+    admin = auth("choi.ops", "openid report:read ops:read run:create lake:read ops:admin")
+    r = client.post("/ops/demo/reset", headers=admin)
+    assert r.status_code == 200 and len(r.json()["jobs"]) == 3
+    assert r.json()["archived"]["archived"] >= 1  # 지우지 않고 보관
+    mine = client.get("/my/runs", headers=gaon).json()["runs"]
+    assert all(x["status"] != "archived" for x in mine)  # 고객 화면에 보관분은 보이지 않는다
+    assert any(x["vid"] == "TP-1012" for x in mine)      # 다시 처리된 밤사이 요청 검증은 보인다
+    r2 = client.post("/verdicts", json={"vid": "TP-1007", "consents": []}, headers=gaon)
+    assert r2.status_code == 200  # 보관된 뒤에는 같은 패키지도 다시 검증을 받을 수 있다
+

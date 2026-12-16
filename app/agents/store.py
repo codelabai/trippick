@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 """
 STATUS_LABEL = {"running": "진단 중", "pending_appraiser": "컨설턴트 서명 대기", "pending_audit": "품질감사 대기",
                 "published": "검증서 발행", "reserved": "예약 완료", "reserve_failed": "예약 실패 · 환불", "declined": "고객 보류",
-                "rejected": "반려", "failed": "실패"}
+                "rejected": "반려", "failed": "실패", "archived": "보관 · 시연 초기화"}
 
 
 def _json_value(value, default):
@@ -250,6 +250,12 @@ class Store:
     def job_done(self, key: str) -> str | None:
         r = self._all("SELECT run_id FROM jobs WHERE job_key=?", (key,))
         return r[0]["run_id"] if r else None
+
+    def clear_jobs(self) -> int:
+        """밤사이 요청 처리 기록을 비운다(시연 초기화) — 다시 처리할 수 있게. 지운 행 수를 돌려준다."""
+        n = len(self._all("SELECT job_key FROM jobs"))
+        self._exec("DELETE FROM jobs")
+        return n
 
     def mark_job(self, key: str, run_id: str) -> None:
         if self.pg:
