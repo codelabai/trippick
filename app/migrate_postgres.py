@@ -193,14 +193,15 @@ def migrate(state_dir: str | Path, database_url: str | None = None) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="trippick SQLite/JSONL 원장 → PostgreSQL 이관")
-    ap.add_argument("--state-dir", default="", help="이관할 data/state/<날짜> 폴더(기본: 현재 기준일 상태)")
+    ap.add_argument("--state-dir", default="", help="이관할 data/state/v<버전>/<날짜> 폴더(기본: 현재 기준일 상태)")
     ap.add_argument("--all-state-dirs", action="store_true", help="data/state 아래 모든 날짜 폴더 이관")
     ap.add_argument("--database-url", default=settings.database_url, help="postgresql://... (기본: DATABASE_URL/TRIP_DATABASE_URL/NEON_DATABASE_URL)")
     args = ap.parse_args(argv)
     if not args.database_url:
         ap.error("DATABASE_URL 또는 --database-url 이 필요합니다")
     if args.all_state_dirs:
-        dirs = [p for p in sorted((ROOT / "data" / "state").iterdir()) if p.is_dir()]
+        base = ROOT / "data" / "state"
+        dirs = [p for p in sorted(base.rglob("*")) if p.is_dir() and ((p / "app.sqlite").exists() or any(p.glob("*.jsonl")))]
     else:
         dirs = [Path(args.state_dir) if args.state_dir else settings.state_dir]
     conn = connect_postgres(args.database_url)

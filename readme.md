@@ -330,7 +330,7 @@ streamlit run ui/app.py                               # http://localhost:8501
 
 화면을 열면 인가 서버(:8051)·제휴사 2곳(:8052/8053)·API(:8050)가 자식 프로세스로 함께 뜹니다(코드 해시가 같으면 재사용) — Streamlit Cloud 배포도 같은 방식입니다.
 Windows 는 `run.bat` 하나로 됩니다. 기동하면 검증 작업자가 밤사이 접수된 요청을 자동 처리해 서명 대기 상태로 시작합니다.
-같은 날 처음부터 다시 시연하려면 서버를 끄고 `data/state/<날짜>` 폴더를 지우세요. 실제 LLM 연결은 `OPENAI_API_KEY`(우선)/`GEMINI_API_KEY` 환경 변수로.
+같은 날 처음부터 다시 시연하려면 서버를 끄고 `data/state/v<버전>/<날짜>` 폴더를 지우세요. 실제 LLM 연결은 `OPENAI_API_KEY`(우선)/`GEMINI_API_KEY` 환경 변수로.
 선택형 DB 연결은 `.env.example` 6절을 복사해 채우면 됩니다 — Neon `DATABASE_URL`, Upstash `REDIS_URL`, Neo4j `NEO4J_URI`·`NEO4J_USER`·`NEO4J_PASSWORD`. 비워 두면 자동으로 SQLite/JSONL·메모리 데모입니다.
 화면 클래스(ui/*.py)를 바꿨다면 `npm install` 후 `npm run build:css` 로 `ui/tailwind.css` 를 다시 만들어 커밋합니다(실행만 할 때는 Node 불필요).
 

@@ -14,6 +14,7 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 PINNED = dt.date(2027, 6, 22)   # data/raw 를 만든 기준일 (테스트·평가 고정값)
+STATE_VERSION = 2   # 상태 폴더 버전 — 라이브는 재배포해도 git 미추적 상태가 남으므로, 초기화가 필요하면 올린다
 
 
 def _env(name: str, default: str = "") -> str:
@@ -85,7 +86,8 @@ class Settings:
     @property
     def state_dir(self) -> Path:
         """실행 상태(체크포인트·실행 원장·발행함·결제함). 테스트는 TRIP_STATE_DIR 로 임시 폴더를 준다."""
-        p = Path(self.state_dir_env) if self.state_dir_env else ROOT / "data" / "state" / self.today.isoformat()
+        p = (Path(self.state_dir_env) if self.state_dir_env
+             else ROOT / "data" / "state" / f"v{STATE_VERSION}" / self.today.isoformat())
         p.mkdir(parents=True, exist_ok=True)
         return p
 
