@@ -48,6 +48,21 @@ def test_batch_request_does_not_duplicate_open_verdict(who, monkeypatch):
     assert runner.STORE.job_done(job_key)
 
 
+def test_batch_request_not_recreated_after_customer_decides(who, monkeypatch):
+    """고객 결정(보류)으로 닫힌 검증도 배치가 다음 날 다시 만들지 않는다 — 요청 데이터는 매일 같은 내용으로 생성된다."""
+    v = start(who, "C101", "TP-1005", [])
+    v = decide(who, v["run_id"], "hong.plan")
+    assert v["status"] == "published"
+    v = decide(who, v["run_id"], "gaon", "decline")
+    assert v["status"] == "declined"
+    monkeypatch.setattr("app.domain.data", lambda: {"requests": [{"customer_id": "C101", "vid": "TP-1005", "consents": []}]})
+
+    assert runner.process_requests(*who("svc")) == []
+    runs = [r for r in runner.STORE.list(customer_id="C101") if r["vid"] == "TP-1005"]
+    assert [r["run_id"] for r in runs] == [v["run_id"]]
+    assert runner.STORE.job_done(f"{settings.today}:C101:TP-1005")
+
+
 def test_parallel_partners_and_consent(who):
     v = start(who, "C102", "TP-1010", ["loan", "insurance"])
     assert {k: q["status"] for k, q in v["quotes"].items()} == {"loan": "completed", "insurance": "completed"}

@@ -130,6 +130,11 @@ def open_customer_run(customer_id: str, vid: str) -> dict | None:
     return next((r for r in STORE.list(customer_id=customer_id) if r["vid"] == vid and is_open_run(r)), None)
 
 
+def any_customer_run(customer_id: str, vid: str) -> dict | None:
+    """배치 재처리 판단 — 기술 오류로 실패한 실행 외에 같은 고객·패키지 실행이 하나라도 있으면 그것."""
+    return next((r for r in STORE.list(customer_id=customer_id) if r["vid"] == vid and r["status"] != "failed"), None)
+
+
 def duplicate_error(existing: dict) -> RunError:
     return RunError(409, f"이미 이 패키지의 검증이 {existing['status_label']} 상태입니다 — 내 검증서에서 확인해 주세요")
 
@@ -245,14 +250,16 @@ def visible_runs(p: Principal, status: str | None = None) -> list[dict]:
 
 
 def process_requests(requester: Principal, subject_token: str) -> list[dict]:
-    """밤사이 접수된 검증 요청 처리(작업자). 같은 요청은 한 번만(job_key), 이미 열린 검증은 다시 만들지 않고 최대 3개 동시."""
+    """밤사이 접수된 검증 요청 처리(작업자). 같은 요청은 한 번만(job_key)이다.
+    실패로 끝난 실행 외에 같은 고객·패키지 실행이 이미 있으면(진행 중·발행·고객 결정·반려) 다시 만들지 않는다 —
+    요청 데이터는 매일 같은 내용으로 다시 생성되는데, 처리할 때마다 실행을 새로 만들면 원장에 같은 내용이 계속 쌓인다."""
     from ..domain import data
     todo = []
     for r in data()["requests"]:
         job_key = f"{settings.today}:{r['customer_id']}:{r['vid']}"
         if STORE.job_done(job_key):
             continue
-        if existing := open_customer_run(r["customer_id"], r["vid"]):
+        if existing := any_customer_run(r["customer_id"], r["vid"]):
             STORE.mark_job(job_key, existing["run_id"])
             continue
         todo.append(r)

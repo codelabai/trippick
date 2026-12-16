@@ -313,7 +313,7 @@ pytest 실측: pgserver+fakeredis가 설치된 이 PC에서 파일 모드 **77 p
 | `POST /chat` | 고객 문의 챗 |
 | `GET /ops/*` | 대시보드·Gateway·A2A·거래·비용·품질·Lake — 운영 |
 | `GET /audit` | 감사 로그(audit:read step-up) |
-| `POST /jobs/requests` | 밤사이 검증 요청 일괄 처리(멱등, 이미 열린 검증은 새로 만들지 않음) — 서비스 계정 |
+| `POST /jobs/requests` | 밤사이 검증 요청 일괄 처리(멱등, 실패 외 실행이 있으면 새로 만들지 않음) — 서비스 계정 |
 | `GET /.well-known/oauth-protected-resource` | RFC 9728 PRM |
 
 오류는 RFC 7807 `application/problem+json`이고, scope 부족은 403 + `WWW-Authenticate`(insufficient_scope)로 어떤 권한이 필요한지 알려 줍니다.
