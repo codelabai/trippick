@@ -28,7 +28,7 @@ def _safe_error(e: Exception) -> str:
 
 
 class Neo4jBackend:
-    def __init__(self, uri: str, user: str, password: str, database: str = "neo4j", scope: str = "trippick"):
+    def __init__(self, uri: str, user: str, password: str, database: str = "", scope: str = "trippick"):
         try:
             from neo4j import GraphDatabase
         except ImportError as e:
@@ -83,7 +83,7 @@ class Neo4jBackend:
                            f"MERGE (a)-[r:{rel} {{evidence: row.evidence, scope: $scope}}]->(b) "
                            "SET r.class_rank = row.class_rank", rows=group, scope=self.scope).consume()
 
-        with self.driver.session(database=self.database) as session:
+        with self.driver.session(**{"database": self.database} if self.database else {}) as session:
             session.execute_write(work)
         self.synced_at = time.time()
         self.error = ""
@@ -99,7 +99,7 @@ class Neo4jBackend:
         rows: list[dict] = []
         evidence: list[list[str]] = []
         paths: list[list[str]] = []
-        with self.driver.session(database=self.database, default_access_mode="READ") as session:
+        with self.driver.session(default_access_mode="READ", **{"database": self.database} if self.database else {}) as session:
             result = session.run(q, **args)
             for rec in result:
                 row = {c: rec[c] for c in columns if c in rec.keys()}

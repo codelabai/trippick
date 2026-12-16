@@ -39,7 +39,7 @@ class Settings:
     neo4j_uri: str = field(default_factory=lambda: _env("NEO4J_URI"))
     neo4j_user: str = field(default_factory=lambda: _env("NEO4J_USERNAME") or _env("NEO4J_USER") or "neo4j")
     neo4j_password: str = field(default_factory=lambda: _env("NEO4J_PASSWORD"))
-    neo4j_database: str = field(default_factory=lambda: _env("NEO4J_DATABASE", "neo4j"))
+    neo4j_database: str = field(default_factory=lambda: _env("NEO4J_DATABASE"))  # 비우면 서버 기본 DB — AuraDB Free 의 데이터베이스 이름은 인스턴스 id
     neo4j_scope: str = field(default_factory=lambda: _env("NEO4J_SCOPE", "trippick"))
     as_url: str = field(default_factory=lambda: _env("AS_URL", "http://127.0.0.1:8051"))                 # 인가 서버
     capital_url: str = field(default_factory=lambda: _env("CAPITAL_URL", "http://127.0.0.1:8052"))       # 제휴사: 여유캐피탈(할부)
