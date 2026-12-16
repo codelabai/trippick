@@ -134,6 +134,10 @@ def login(username: str, password: str, entry: str) -> bool:
 
 def step_up(password: str) -> bool:
     """권한 상승(Day016): 비밀번호를 다시 입력받아 상승 scope 를 더한 토큰을 새로 받는다. 이 토큰은 10분만 유효하다."""
+    if not password:
+        hint = f" — 시연 비밀번호는 {DEMO_PASSWORD} 입니다" if DEMO else ""
+        st.error(f"비밀번호를 입력해 주세요{hint}")
+        return False
     role = ss.user["role"]
     try:
         res = oauth_login(ss.user["username"], password, f"{LOGIN_SCOPE[role]} {STEP_UP.get(role, '')}".strip(), DESK_CLIENT)

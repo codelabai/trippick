@@ -5,7 +5,7 @@
 ## 실행 · 검증
 
 - 실행: `run.bat` 또는 `streamlit run ui/app.py --server.port 8501` — 인가 서버(:8051)·API(:8050)·제휴사 A2A(:8052 여유캐피탈 · :8053 안심여행보험)는 화면이 자동으로 띄운다(boot_api, `app/` 코드 해시가 바뀌면 재기동).
-- 테스트: `PYTHONUTF8=1 .venv/Scripts/python -m pytest tests/ -q` (87개 수집, pgserver+fakeredis 설치된 이 PC는 85 passed·2 skipped)
+- 테스트: `PYTHONUTF8=1 .venv/Scripts/python -m pytest tests/ -q` (88개 수집, 약 30초 — 선택 DB·외부 서비스 왕복 시험은 환경이 없으면 skip)
 - 평가: `PYTHONUTF8=1 .venv/Scripts/python -m eval.run_eval` (골든 25 + Release Gate 8종). 다시 돌리면 `eval/report.*`·`docs/governance/*` 의 시간 수치만 바뀐다 — 의미 있는 변화가 없으면 커밋하지 말고 되돌릴 것.
 - 린트: `.venv/Scripts/python -m pyflakes ui/ app/`
 - 상태 초기화: 서버 끄고 `data/state/<날짜>` 삭제(git 무시 폴더).
@@ -43,5 +43,5 @@
 - **파이썬 UI 모듈을 고친 뒤에는 Streamlit 을 재시작**하고 확인할 것 — 브라우저 세션이 없을 때 고친 모듈은 다시 불러오지 않아 옛 화면이 보일 수 있다(CSS 는 매 실행 다시 읽어서 바로 반영된다).
 
 ## 로그인 (상용 구조, 2026-12-16)
-- 입구가 둘이다: 고객 = 고객 로그인(클라이언트 `trippick-app`), 임직원 = 임직원 출입 `?entry=desk`(`trippick-desk`). 인가 서버·API 가 역할과 클라이언트를 대조한다(`app/security/clients.py`). 시연 계정 목록은 `DEMO_LOGIN=1`(기본)일 때만, 연속 5회 실패 시 5분 잠금, step-up 은 비밀번호 재입력 + 10분 토큰, 로그인 감사는 `state_dir/auth_audit.jsonl`.
+- 입구가 둘이다: 고객 = 고객 로그인(클라이언트 `trippick-app`), 임직원 = 임직원 출입 `?entry=desk`(`trippick-desk`). 인가 서버·API 가 역할과 클라이언트를 대조한다(`app/security/clients.py`). 시연 계정 목록은 `DEMO_LOGIN=1`(기본)일 때만, 연속 5회 실패 시 5분 잠금, step-up 은 비밀번호 재입력 + 10분 토큰, 로그인 감사는 `state_dir/auth_audit.jsonl`. 빈 비밀번호는 `tp_client.step_up` 이 화면에서 먼저 막는다 — 그대로 보내면 인가 서버가 password missing 422를 돌려준다.
 - 평가는 `.env` 의 실제 LLM 키를 쓰지 않게 돌릴 것 — Git Bash 의 `GEMINI_API_KEY= ...` 는 빈 값이 전달되지 않아 실제 키로 호출된다. 파이썬 안에서 `os.environ[k] = ""` 후 `runpy.run_module("eval.run_eval")`.

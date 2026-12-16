@@ -274,7 +274,7 @@ def stepup_form(scope: str, key: str) -> None:
     """권한 상승은 비밀번호를 다시 입력받는다(Day016) — 로그인해 둔 화면을 다른 사람이 쓰더라도 민감 권한은 받지 못하게."""
     with st.form(f"stepup_{key}"):
         pw = st.text_input(f"비밀번호 다시 입력 — {scope} 권한 상승(10분 유효)", type="password",
-                           placeholder=f"시연 모드 비밀번호 {DEMO_PASSWORD}" if DEMO else "")
+                           placeholder=f"직접 입력 — 시연 비밀번호 {DEMO_PASSWORD}" if DEMO else "")
         if st.form_submit_button(f"권한 상승 ({scope})", type="primary", icon=":material/key:") and step_up(pw):
             st.rerun()
 
