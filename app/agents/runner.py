@@ -107,6 +107,33 @@ def _drive(inp, run_id: str, progress=None) -> None:
                     progress(name)
 
 
+ACTIVE_RUN_STATUSES = {"running", "pending_appraiser", "pending_audit"}
+
+
+def is_open_run(row: dict) -> bool:
+    """고객 결정·유효기간이 끝나기 전까지 다시 만들면 안 되는 검증인가."""
+    if row["status"] in ACTIVE_RUN_STATUSES:
+        return True
+    if row["status"] != "published":
+        return False
+    rep = STORE.report_for(row["run_id"])
+    if not rep:
+        return True
+    try:
+        published = dt.datetime.fromisoformat(rep["published_at"])
+    except (TypeError, ValueError):
+        return True
+    return (dt.datetime.now() - published).days < settings.report_valid_days
+
+
+def open_customer_run(customer_id: str, vid: str) -> dict | None:
+    return next((r for r in STORE.list(customer_id=customer_id) if r["vid"] == vid and is_open_run(r)), None)
+
+
+def duplicate_error(existing: dict) -> RunError:
+    return RunError(409, f"이미 이 패키지의 검증이 {existing['status_label']} 상태입니다 — 내 검증서에서 확인해 주세요")
+
+
 def start(customer_id: str, vid: str, requester: Principal, subject_token: str, consents: list[str] | None = None,
           mode: str = "on_demand", progress=None) -> dict:
     if customer_id not in customers():
@@ -119,10 +146,20 @@ def start(customer_id: str, vid: str, requester: Principal, subject_token: str, 
     if not (requester.role in ("service", "ops") or (requester.role == "customer" and requester.customer_id == customer_id)):
         raise RunError(403, "본인 검증만 요청할 수 있습니다")
     consents = sorted(set(consents or []) & {"loan", "insurance"})
+    customer_request = requester.role == "customer"
+    if customer_request and (existing := open_customer_run(customer_id, vid)):
+        raise duplicate_error(existing)
     run_id = f"VD-{settings.today.strftime('%m%d')}-{vid[3:]}-{uuid.uuid4().hex[:4].upper()}"
     vf.AGENT_TOKENS[run_id] = exchange(subject_token, " ".join(sorted(AGENT_SCOPES)),
                                        consent=consents if requester.role in ("customer", "service") else None)
-    STORE.create(run_id, customer_id, vid, appraiser_of(vid), mode, requester.username)
+    try:
+        with STORE.lock:
+            if customer_request and (existing := open_customer_run(customer_id, vid)):
+                raise duplicate_error(existing)
+            STORE.create(run_id, customer_id, vid, appraiser_of(vid), mode, requester.username)
+    except Exception:
+        vf.AGENT_TOKENS.pop(run_id, None)
+        raise
     tracing.start_trace(run_id, "verdict", customer=customer_id, vid=vid, mode=mode, requested_by=requester.username)
     t0 = time.perf_counter()
     try:
@@ -208,9 +245,17 @@ def visible_runs(p: Principal, status: str | None = None) -> list[dict]:
 
 
 def process_requests(requester: Principal, subject_token: str) -> list[dict]:
-    """밤사이 접수된 검증 요청 처리(작업자). 같은 요청은 한 번만(job_key), 최대 3개 동시."""
+    """밤사이 접수된 검증 요청 처리(작업자). 같은 요청은 한 번만(job_key), 이미 열린 검증은 다시 만들지 않고 최대 3개 동시."""
     from ..domain import data
-    todo = [r for r in data()["requests"] if not STORE.job_done(f"{settings.today}:{r['customer_id']}:{r['vid']}")]
+    todo = []
+    for r in data()["requests"]:
+        job_key = f"{settings.today}:{r['customer_id']}:{r['vid']}"
+        if STORE.job_done(job_key):
+            continue
+        if existing := open_customer_run(r["customer_id"], r["vid"]):
+            STORE.mark_job(job_key, existing["run_id"])
+            continue
+        todo.append(r)
     out = []
     with concurrent.futures.ThreadPoolExecutor(3) as ex:
         futs = {ex.submit(start, r["customer_id"], r["vid"], requester, subject_token, r["consents"], "request"): r for r in todo}

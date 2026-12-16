@@ -5,7 +5,8 @@
 ## 실행 · 검증
 
 - 실행: `run.bat` 또는 `streamlit run ui/app.py --server.port 8501` — 인가 서버(:8051)·API(:8050)·제휴사 A2A(:8052 여유캐피탈 · :8053 안심여행보험)는 화면이 자동으로 띄운다(boot_api, `app/` 코드 해시가 바뀌면 재기동).
-- 테스트: `PYTHONUTF8=1 .venv/Scripts/python -m pytest tests/ -q` (88개 수집, 약 30초 — 선택 DB·외부 서비스 왕복 시험은 환경이 없으면 skip)
+- 테스트: `PYTHONUTF8=1 .venv/Scripts/python -m pytest tests/ -q` (90개 수집, 약 30초 — 선택 DB·외부 서비스 왕복 시험은 환경이 없으면 skip)
+- 고객 검증 요청은 고객·패키지당 열린 실행 1개다(`runner.is_open_run`: running·서명/감사 대기·유효기간 안의 published). 고객이 같은 패키지를 다시 요청하면 409, 밤사이 배치는 기존 실행에 job 을 연결하고 새 실행을 만들지 않는다. 고객 결정·반려·실패·유효기간 만료 뒤에는 다시 요청할 수 있다.
 - 평가: `PYTHONUTF8=1 .venv/Scripts/python -m eval.run_eval` (골든 25 + Release Gate 8종). 다시 돌리면 `eval/report.*`·`docs/governance/*` 의 시간 수치만 바뀐다 — 의미 있는 변화가 없으면 커밋하지 말고 되돌릴 것.
 - 린트: `.venv/Scripts/python -m pyflakes ui/ app/`
 - 상태 초기화: 서버 끄고 `data/state/<날짜>` 삭제(git 무시 폴더).

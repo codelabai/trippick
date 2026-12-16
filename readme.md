@@ -304,7 +304,7 @@ pytest 실측: pgserver+fakeredis가 설치된 이 PC에서 파일 모드 **77 p
 | `GET /listings` `/listings/{vid}` | 공개 패키지 목록·상세(인증 불필요) |
 | `GET /public/overview` | 랜딩용 공개 지표 |
 | `POST /public/signup` | 회원가입 — 여행자 페르소나 생성(C2xx) |
-| `POST /verdicts` `/verdicts/stream` | 여행 계획 검증 요청(JSON/SSE 진행) — 고객 |
+| `POST /verdicts` `/verdicts/stream` | 여행 계획 검증 요청(JSON/SSE 진행) — 고객. 같은 패키지의 열린 검증이 있으면 409 |
 | `GET /my/runs` `/my/reports` `/my/sharing` | 내 검증 진행·발행된 검증서·제3자 제공 내역 — 고객 |
 | `POST /runs/{id}/deal` | 예약(reserve)/보류(decline) — 결제 승인 토큰 발급 |
 | `GET /runs` `/runs/{id}` `/runs/{id}/trace` | 검증 라인 큐·상세·실행 추적 — 컨설턴트·감사·운영 |
@@ -313,7 +313,7 @@ pytest 실측: pgserver+fakeredis가 설치된 이 PC에서 파일 모드 **77 p
 | `POST /chat` | 고객 문의 챗 |
 | `GET /ops/*` | 대시보드·Gateway·A2A·거래·비용·품질·Lake — 운영 |
 | `GET /audit` | 감사 로그(audit:read step-up) |
-| `POST /jobs/requests` | 밤사이 검증 요청 일괄 처리(멱등) — 서비스 계정 |
+| `POST /jobs/requests` | 밤사이 검증 요청 일괄 처리(멱등, 이미 열린 검증은 새로 만들지 않음) — 서비스 계정 |
 | `GET /.well-known/oauth-protected-resource` | RFC 9728 PRM |
 
 오류는 RFC 7807 `application/problem+json`이고, scope 부족은 403 + `WWW-Authenticate`(insufficient_scope)로 어떤 권한이 필요한지 알려 줍니다.

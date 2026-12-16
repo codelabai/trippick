@@ -39,6 +39,10 @@ def latest_run(runs: list[dict], vid: str) -> dict | None:
     return next((r for r in runs if r["vid"] == vid and r["status"] != "failed"), None)
 
 
+def open_run(runs: list[dict], vid: str) -> dict | None:
+    return next((r for r in runs if r["vid"] == vid and r.get("open")), None)
+
+
 def listing_data() -> tuple[list[dict], dict]:
     data = get("/listings", {}) or {}
     return data.get("items", []), data.get("models", {})
@@ -163,12 +167,18 @@ def listing_page(vid: str, runs: list[dict], me: dict) -> None:
             <span class="text-[.75rem] text-sub">{esc(x["seller"])}</span></div>
           <div class="mt-3 font-mono text-[2.3rem] font-bold leading-none text-night">{x["price"]:,}<span class="ml-1 font-sans text-base font-semibold text-sub">만 원</span></div>
           <p class="mt-2 text-[.8rem] text-sub">검증서 발행 후 예약금 10만 원으로 좌석을 48시간 잡아 둘 수 있어요.</p>''')
-        r = latest_run(runs, vid)
+        open_r = open_run(runs, vid)
+        r = open_r or latest_run(runs, vid)
         if r:
             html(f'<div class="rounded-xl bg-foam px-3 py-3"><div class="flex items-center justify-between gap-2">{pill(r["status_label"], STATUS_TONE.get(r["status"], "gray"), True)}'
                  f'<span class="font-mono text-[.7rem] text-sub">{esc(r["run_id"])}</span></div>{stagebar(r["status"], bool(r["needs_audit"]))}</div>')
             if st.button("내 검증서 보기", key="see_rep", type="primary", width="stretch", icon=":material/verified:"):
                 go("reports", rid=r["run_id"], vid=None)
+        if open_r:
+            html(f'<div class="rounded-xl bg-sky-soft px-4 py-3 text-[.84rem] leading-6 text-sky-deep">{icon("circle-info", "mr-1.5")}'
+                 '이미 이 패키지의 검증이 진행 중이거나 확인할 검증서가 있습니다. 같은 패키지는 한 번에 하나씩만 검증합니다.'
+                 '<br>고객 결정을 마치거나 검증 유효기간이 지나면 다시 받을 수 있어요.</div>')
+            return
         if not x["inspection"]:
             html(f'<div class="rounded-xl bg-rose-soft px-4 py-3 text-[.84rem] text-rose">{icon("circle-exclamation", "mr-1.5")}'
                  '공급사 운영 감사 보고서가 아직 등록되지 않아 검증할 수 없습니다.</div>')

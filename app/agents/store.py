@@ -64,7 +64,7 @@ class Store:
         self.database_url = settings.database_url if database_url is None else database_url
         self.pg = bool(self.database_url)
         self.backend = "postgres" if self.pg else "sqlite"
-        self.lock = threading.Lock()
+        self.lock = threading.RLock()
         if self.pg:
             self.path = None
             self.conn = connect_postgres(self.database_url)

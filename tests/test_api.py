@@ -22,7 +22,7 @@ def test_auth_failures_and_prm(client, auth):
 
 def test_customer_flow_via_api(client, auth):
     h = auth("eungyeol")
-    r = client.post("/verdicts", json={"vid": "TP-1011", "consents": ["insurance"]}, headers=h)
+    r = client.post("/verdicts", json={"vid": "TP-1005", "consents": ["insurance"]}, headers=h)
     assert r.status_code == 200 and r.json()["status"] == "pending_appraiser"
     rid = r.json()["run_id"]
     assert client.post("/verdicts", json={"vid": "TP-1011"}, headers=auth("hong.plan")).status_code == 403
@@ -35,6 +35,29 @@ def test_customer_flow_via_api(client, auth):
     assert sharing[0]["provider"] == "안심여행보험" and "age_band" in sharing[0]["fields"] and "name" not in sharing[0]["fields"]
     r = client.post(f"/runs/{rid}/deal", json={"action": "reserve"}, headers=h)
     assert r.json()["status"] == "reserved"
+
+
+def test_duplicate_open_verdict_is_blocked_until_customer_decides(client, auth):
+    h = auth("gaon")
+    r = client.post("/verdicts", json={"vid": "TP-1013", "consents": []}, headers=h)
+    assert r.status_code == 200 and r.json()["status"] == "pending_appraiser"
+    rid = r.json()["run_id"]
+
+    dup = client.post("/verdicts", json={"vid": "TP-1013", "consents": []}, headers=h)
+    assert dup.status_code == 409 and "이미" in dup.json()["detail"]
+    mine = client.get("/my/runs", headers=h).json()["runs"]
+    assert next(x for x in mine if x["run_id"] == rid)["open"]
+
+    d = client.post(f"/runs/{rid}/decision", json={"action": "approve"}, headers=auth("kim.plan"))
+    assert d.status_code == 200 and d.json()["status"] == "published"
+    assert client.post("/verdicts", json={"vid": "TP-1013", "consents": []}, headers=h).status_code == 409
+
+    done = client.post(f"/runs/{rid}/deal", json={"action": "decline"}, headers=h)
+    assert done.status_code == 200 and done.json()["status"] == "declined"
+    mine = client.get("/my/runs", headers=h).json()["runs"]
+    assert not next(x for x in mine if x["run_id"] == rid)["open"]
+    again = client.post("/verdicts", json={"vid": "TP-1013", "consents": []}, headers=h)
+    assert again.status_code == 200 and again.json()["run_id"] != rid
 
 
 def test_inspection_line_scoped_by_branch(client, auth):
@@ -75,7 +98,7 @@ def test_ops_endpoints(client, auth):
 
 
 def test_sse_stream(client, auth):
-    with client.stream("POST", "/verdicts/stream", json={"vid": "TP-1005", "consents": ["loan"]}, headers=auth("gaon")) as r:
+    with client.stream("POST", "/verdicts/stream", json={"vid": "TP-1005", "consents": ["loan"]}, headers=auth("haram")) as r:
         events = [json.loads(line[6:]) for line in r.iter_lines() if line.startswith("data: ")]
     nodes = [e["node"] for e in events if e["event"] == "node"]
     assert {"plan", "inspector", "historian", "appraiser", "partner", "judge", "writer", "critic"} <= set(nodes)

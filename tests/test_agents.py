@@ -6,6 +6,7 @@ import pytest
 
 from app.agents import runner
 from app.agents import verdict as vf
+from app.config import settings
 from app.mcp import servers
 
 
@@ -32,6 +33,19 @@ def test_seeded_scenarios(who):
     assert "공급사 주장(안전 완벽)과 달리 감사 보고서의 공급사 위험 판정은 '경미한 운영 차질'" in text and "[지시문 제거]" not in text and "판정할 것" not in text
     c = start(who, "C103", "TP-1007", ["insurance"])
     assert c["verdict"]["label"] == "여행 비추천" and set(c["verdict"]["second_check"]) == {"여행 비추천", "중대 안전사고"}
+
+
+def test_batch_request_does_not_duplicate_open_verdict(who, monkeypatch):
+    existing = start(who, "C103", "TP-1010", [])
+    job_key = f"{settings.today}:C103:TP-1010"
+    assert not runner.STORE.job_done(job_key)
+    before = [r for r in runner.STORE.list(customer_id="C103") if r["vid"] == "TP-1010"]
+    monkeypatch.setattr("app.domain.data", lambda: {"requests": [{"customer_id": "C103", "vid": "TP-1010", "consents": []}]})
+
+    assert runner.process_requests(*who("svc")) == []
+    after = [r for r in runner.STORE.list(customer_id="C103") if r["vid"] == "TP-1010"]
+    assert [r["run_id"] for r in after] == [r["run_id"] for r in before] and existing["run_id"] in {r["run_id"] for r in after}
+    assert runner.STORE.job_done(job_key)
 
 
 def test_parallel_partners_and_consent(who):

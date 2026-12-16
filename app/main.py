@@ -286,8 +286,9 @@ def me(c: Caller = Depends(require("report:read"))):
 # ---------------------------------------------------------------- 고객
 @app.get("/my/runs")
 def my_runs(c: Caller = Depends(require("report:read"))):
-    from .agents.runner import STORE
-    return {"runs": STORE.list(customer_id=_customer(c))}
+    from .agents import runner
+    rows = runner.STORE.list(customer_id=_customer(c))
+    return {"runs": [r | {"open": runner.is_open_run(r)} for r in rows]}
 
 
 @app.get("/my/reports")
